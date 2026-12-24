@@ -60,9 +60,9 @@ export function palmMaterials({ time, renderer }) {
   crown.onBeforeCompile = (s) => {
     swayInto(s, time);
     // light through the leaves, and mipmaps that keep their coverage
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `${NEAR_FADE} vec4 tx = texture2D(map, vMapUv); vec2 px = fwidth(vMapUv * vec2(1024., 256.)); tx.a *= 1. + .32 * clamp(log2(max(px.x, px.y)), 0., 4.); diffuseColor *= tx;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `${NEAR_FADE} vec4 tx = texture2D(map, vMapUv); vec2 px = fwidth(vMapUv * vec2(1024., 256.)); tx.a *= 1. + .32 * clamp(log2(max(px.x, px.y)), 0., 4.); diffuseColor *= tx; diffuseColor.rgb *= vec3(.80, .80, .84);`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(.95, 1.05, .35) * .34;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(.95, 1.05, .35) * .26;\n#include <opaque_fragment>');
   };
   const depth = new THREE.MeshDepthMaterial({ map: frond, alphaTest: 0.35, side: THREE.DoubleSide }); depth.onBeforeCompile = (s) => swayInto(s, time);
   return { trunk, crown, depth };

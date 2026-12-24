@@ -35,9 +35,9 @@ export function furnish(field, lots) {
     if (c % 4 === 1) put('busstop', 11.9, z0 + 32, { ry: Math.PI }); if (c % 6 === 3) put('busstop', -11.4, z0 + 31, { ry: 0 });
     // low wall and the row of palms behind it
     for (let z = z0 + 1; z < z0 + CHUNK; z += 2.02) if (rampDistance(z) > 5 && !(c % 3 === 2 && z - z0 > 26 && z - z0 < 34)) put('wall', 13.95, z, { ry: Math.PI / 2 + (r() < 0.5 ? Math.PI : 0) });
-    for (let z = z0 + 3; z < z0 + CHUNK; z += 6) if (rampDistance(z) > 6 && r() < 0.93) put(r.pick(['palmA', 'palmC', 'palmC', 'palmB']), 15.6 + r.range(-0.3, 0.9), z + r.range(-1, 1), { scale: r.range(0.88, 1.12) });
+    for (let z = z0 + 3; z < z0 + CHUNK; z += 6) if (rampDistance(z) > 6 && r() < 0.93) put(r.pick(['palmA', 'palmC', 'palmC', 'palmB']), 15.6 + r.range(-0.3, 0.9), z + r.range(-1, 1), { scale: r.range(1.0, 1.32) });
     // park
-    for (let i = 0; i < 9; i++) { const x = r.range(18.5, 41), z = z0 + r.range(1, 59); if (rampDistance(z) > 6.5 && Math.abs(x - promenadeX(z)) > 3.2 && !nearHump(x, z, 2)) put(r.pick(['palmA', 'palmB', 'palmB', 'palmC']), x, z, { scale: r.range(0.82, 1.12) }); }
+    for (let i = 0; i < 12; i++) { const x = r.range(18.5, 41), z = z0 + r.range(1, 59); if (rampDistance(z) > 6.5 && Math.abs(x - promenadeX(z)) > 3.2 && !nearHump(x, z, 2)) put(r.pick(['palmA', 'palmB', 'palmB', 'palmC']), x, z, { scale: r.range(0.82, 1.12) }); }
     const free = (fn, tries = 8) => { for (let i = 0; i < tries; i++) { const x = r.range(18.5, 40), z = z0 + r.range(3, 57); if (rampDistance(z) > 7 && Math.abs(x - promenadeX(z)) > 3.6 && !nearHump(x, z)) return fn(x, z); } };
     for (let i = 0; i < 3; i++) free((x, z) => { put('picnic', x, z); if (r() < 0.7) put('grill', x + 1.8, z + 1.2); if (r() < 0.4) put('cooler', x - 1.4, z + 0.4); });
     for (let i = 0; i < 2; i++) free((x, z) => put('boulder', x, z, { scale: r.range(0.8, 1.5), dy: -0.08 })); for (let i = 0; i < 2; i++) free((x, z) => put('bicycle', x, z));

@@ -36,11 +36,11 @@ export async function createSky({ renderer, scene, time }) {
   const domeMaterial = (floor) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, uniforms: { ...uniforms, uFloor: { value: floor } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform float uFloor; ${SKY} void main(){ vec3 d = normalize(vD); vec3 c = skyColor(d); float s = dot(d, uSun); c += vec3(1., .93, .8) * smoothstep(.99985, .9999, s) * 14. * (1. - cloudsAt(d).a);
-      if (uFloor > .5 && d.y < 0.) c = mix(vec3(.60, .72, .78), vec3(.46, .41, .33), smoothstep(0., -.25, d.y)); gl_FragColor = vec4(c, 1.); }` });
+      if (uFloor > .5 && d.y < 0.) c = mix(vec3(.60, .72, .78), vec3(.46, .41, .33), smoothstep(0., -.25, d.y)); if (uFloor > .5) c = mix(c, vec3(dot(c, vec3(.2126, .7152, .0722))) * vec3(1.03, 1., .96), .34); gl_FragColor = vec4(c, 1.); }` });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), domeMaterial(0)); dome.frustumCulled = false; dome.renderOrder = 10; // after the opaque things: covered pixels cost nothing
   scene.add(dome);
 
-  // Reflections and fill light come from this very sky, over sunlit sand.
+  // Reflections and fill light come from this very sky, over sunlit sand, a little greyer: pale walls and pavement send light into the shade too.
   const room = new THREE.Scene(), ball = new THREE.Mesh(dome.geometry, domeMaterial(1)); ball.frustumCulled = false; room.add(ball);
   const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(room, 0, 0.1, 10, { size: 512 }).texture; pmrem.dispose(); ball.material.dispose();
   scene.fog = new THREE.FogExp2(FOG.color, FOG.density);

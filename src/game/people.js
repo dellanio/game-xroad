@@ -32,7 +32,7 @@ const N = 150, REACH = 165, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(
 
 export class PedestrianAI {
   constructor({ scene, field, events, random }) {
-    this.field = field; this.events = events; this.r = random; this.people = []; this.meshes = []; this.onCrosswalk = new Map(); this.tick = 0;
+    this.field = field; this.events = events; this.r = random; this.people = []; this.meshes = []; this.onCrosswalk = new Map(); this.tick = 0; this.clock = 0;
     for (const woman of [false, true]) {
       const g = personGeometry(woman), n = N / 2, at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }; g.setAttribute('iMove', at(4)); g.setAttribute('iTop', at(3)); g.setAttribute('iLow', at(3)); g.setAttribute('iSkin', at(3)); g.setAttribute('iHair', at(3));
       const m = new THREE.MeshStandardMaterial({ roughness: 0.8 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BONES} attribute vec3 iHair; varying vec3 vTint; varying float vZone;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal; vec3 bent = position; bone(bent, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bent; vZone = aPart.x; vTint = vZone < .5 ? iSkin : vZone < 1.5 ? iTop : vZone < 2.5 ? iLow : vZone < 3.5 ? iHair : vec3(.05, .05, .055);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vZone;').replace('#include <color_fragment>', `${NEAR_FADE} diffuseColor.rgb = vTint;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vZone < .5 ? .55 : vZone > 3.5 ? .3 : .85;'); }; m.customProgramCacheKey = () => 'people';
@@ -56,7 +56,7 @@ export class PedestrianAI {
   leaveBed(p) { if (p.bed) { p.bed.taken = false; p.bed = null; } p.sit = 0; p.lift = 0; }
 
   step(dt, hero) {
-    this.tick++; const hp = hero.now.p, hv = hero.velocity, fast = Math.hypot(hv.x, hv.z); this.onCrosswalk.clear(); _q2.copy(hero.now.q).invert();
+    this.tick++; this.clock += dt; const hp = hero.now.p, hv = hero.velocity, fast = Math.hypot(hv.x, hv.z); this.onCrosswalk.clear(); _q2.copy(hero.now.q).invert();
     for (const p of this.people) {
       const dz = p.p.z - hp.z; if (Math.abs(dz) > REACH + 8) { this.leaveBed(p); this.enter(p, hp.z - Math.sign(dz) * (REACH - this.r() * 6)); continue; } const dx = p.p.x - hp.x, d = Math.hypot(dx, dz);
       if (p.state === 'fly') { this.tumble(p, dt); continue; }
@@ -68,7 +68,7 @@ export class PedestrianAI {
       if (p.state === 'flee') { p.t -= dt; sp = 5.4; aim = Math.atan2(-p.v.x, -p.v.z); st = 1; arms = p.i % 3 ? 1 : 0.2; if (p.t <= 0) { p.state = 'walk'; if (['lounge', 'stand'].includes(p.home)) p.home = 'stand'; p.lane = p.home === 'shore' ? 108 + this.r() * 8 : p.lane; } }
       else if (p.home === 'walk') { sp = p.pace; st = 0.62; aim = p.along > 0 ? Math.PI : 0; const off = p.homeX - p.p.x; if (Math.abs(off) > 0.3) aim = Math.atan2(-off * 0.6, -p.along); }
       else if (p.home === 'prom') { sp = p.pace; st = 0.62; const x = promenadeX(p.p.z + p.along * 2) + p.lane; aim = Math.atan2(-(x - p.p.x), -p.along * 2); } else if (p.home === 'shore' || p.home === 'wade') { sp = p.pace; st = p.home === 'wade' ? 0.28 : 0.6; aim = Math.atan2(-(p.homeX - p.p.x) * 0.3, -p.along); }
-      else if (p.home === 'cross') { if (p.wait > 0) { p.wait -= dt; aim = p.along > 0 ? -Math.PI / 2 : Math.PI / 2; } else { sp = 1.7; st = 0.72; aim = p.along > 0 ? -Math.PI / 2 : Math.PI / 2; if (Math.abs(p.p.x) < CURB + 0.6) { const k = Math.round((p.p.z - 60) / 120); this.onCrosswalk.set(k, 1); } if (p.p.x * p.along > 11.4) { p.along *= -1; p.wait = 3 + this.r() * 8; } } }
+      else if (p.home === 'cross') { if (p.wait > 0 || (p.p.x * p.along < -CURB && !this.walkSign(p.p.z))) { p.wait -= dt; aim = p.along > 0 ? -Math.PI / 2 : Math.PI / 2; } else { sp = 1.7; st = 0.72; aim = p.along > 0 ? -Math.PI / 2 : Math.PI / 2; if (Math.abs(p.p.x) < CURB + 0.6) { const k = Math.round((p.p.z - 60) / 120); this.onCrosswalk.set(k, 1); } if (p.p.x * p.along > 11.4) { p.along *= -1; p.wait = 3 + this.r() * 8; } } }
       let turn = (aim - p.yaw) % 6.28319; if (turn > Math.PI) turn -= 6.28319; else if (turn < -Math.PI) turn += 6.28319; p.yaw += turn * (1 - Math.exp(-9 * dt)); if (sp) { let nx = p.p.x - Math.sin(p.yaw) * sp * dt, nz = p.p.z - Math.cos(p.yaw) * sp * dt; if (nx < -25.4) { nx = -25.4; p.v.x = Math.abs(p.v.x) + 0.2; } if (nx > 134) nx = 134; p.p.x = nx; p.p.z = nz; }
       p.stride = damp(p.stride, st, 8, dt); p.arms = damp(p.arms, arms, 8, dt); p.phase += dt * (sp ? 2.6 + sp * 1.9 : 0.8); p.p.y = Math.max(heightAt(p.p.x, p.p.z), WATER_Y - 0.62); if (!p.bed) p.q.setFromAxisAngle(UP, p.yaw);
       else { const b = p.bed; p.p.x = b.x; p.q.setFromAxisAngle(UP, b.ry); }
@@ -81,6 +81,8 @@ export class PedestrianAI {
     p.v.y -= 13 * dt; p.p.addScaledVector(p.v, dt); if (p.p.x < -25.3) { p.p.x = -25.3; p.v.x = Math.abs(p.v.x) * 0.4; } const w = p.w.length(); if (w > 0.01) { _q.setFromAxisAngle(_ax.copy(p.w).divideScalar(w), w * dt); p.q.premultiply(_q); }
     if (p.p.y < floor) { p.p.y = floor; const wet = g < WATER_Y - 0.1; if (p.v.y < -3) this.events.flop?.(p, -p.v.y, wet); p.v.y = p.v.y < -2.5 ? -p.v.y * 0.32 : 0; p.v.x *= wet ? 0.5 : 0.72; p.v.z *= wet ? 0.5 : 0.72; p.w.multiplyScalar(0.62); if (Math.hypot(p.v.x, p.v.z) < 0.6 && p.v.y === 0) { p.rest = 0.001; p.yaw = this.r() * 6.28; _v.set(0, 1, 0).applyQuaternion(p.q); _ax.crossVectors(_v, _s.set(_v.x, 0, _v.z).normalize()); if (_ax.lengthSq() > 1e-4) { _q.setFromAxisAngle(_ax.normalize(), Math.acos(clamp(_v.dot(_s), -1, 1))); p.q.premultiply(_q); } } }
   }
+  /** People set off together, for 4 of every 38 s; without that some of them are always on the road and the traffic never moves again. */
+  walkSign(z) { const k = Math.round((z - 60) / 120); return (((this.clock + k * 13) % 38) + 38) % 38 < 4; }
   busy(z) { return this.onCrosswalk.has(Math.round((z - 60) / 120)); }
   moveZ(d) { for (const p of this.people) p.p.z += d; }
   draw(view) {
