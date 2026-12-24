@@ -31,10 +31,12 @@ export class Shape {
 
   box(w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { return this.add(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz); }
   /** Box with chamfered long edges: catches the light instead of looking cut out of paper. */
-  slab(w, h, d, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, soft = 3) {
+  slab(w, h, d, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, soft = this.soft ?? 3) {
     const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; s.moveTo(-a, -h / 2); s.lineTo(a, -h / 2); s.absarc(a, -b, r, -Math.PI / 2, 0); s.lineTo(w / 2, b); s.absarc(a, b, r, 0, Math.PI / 2); s.lineTo(-a, h / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.lineTo(-w / 2, -b); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5);
     return this.add(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: soft }).translate(0, 0, -d / 2), x, y, z, rx, ry, rz);
   }
+  /** Visible half of a cut stone: a face and four bevels, 10 triangles. Looks towards +z, or -z with side -1. */
+  stone(w, h, d, r, x, y, z, side = 1) { const a = w / 2, b = h / 2, p = [[-a, -b, 0], [a, -b, 0], [a, b, 0], [-a, b, 0], [-a + r, -b + r, d * side], [a - r, -b + r, d * side], [a - r, b - r, d * side], [-a + r, b - r, d * side]].map(([X, Y, Z]) => [X + x, Y + y, Z + z]), f = [[4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]; return this.mesh(p, side > 0 ? f : f.map(([i, j, k]) => [i, k, j])); }
   cyl(r0, r1, h, x = 0, y = 0, z = 0, seg = 10, rx = 0, ry = 0, rz = 0, open = false) { return this.add(new THREE.CylinderGeometry(r1, r0, h, seg, 1, open), x, y, z, rx, ry, rz); }
   ball(r, x = 0, y = 0, z = 0, w = 10, h = 8, sy = 1) { return this.add(new THREE.SphereGeometry(r, w, h).scale(1, sy, 1), x, y, z); }
   ring(R, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, a = 6, b = 16) { return this.add(new THREE.TorusGeometry(R, r, a, b), x, y, z, rx, ry, rz); }
@@ -59,7 +61,7 @@ export class Shape {
 }
 
 /** GLSL for the start of a fragment shader's colour: what is about to touch the lens dissolves instead of filling the screen. */
-export const NEAR_FADE = 'if (vViewPosition.z < 2.6 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(.9, 2.6, vViewPosition.z)) discard;';
+export const NEAR_FADE = 'if (vViewPosition.z < 2.1 && fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + vViewPosition.z * 7.) * 43758.5453) > smoothstep(1.2, 2.1, vViewPosition.z)) discard;';
 
 /** One material for everything built with Shape. Wear and grain come from the object's own position, so nothing is flat plastic. */
 export function shapeMaterial({ time, grain, side = THREE.FrontSide, map = null, alphaTest = 0, fade = false, ...rest }) {

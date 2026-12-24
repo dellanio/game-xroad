@@ -70,7 +70,7 @@ export class Hero {
       const own = this.physics.isGround(hit.collider.handle); contacts++; o.c = reach - hit.timeOfImpact; o.y = o.c - DROOP; r.addScaledVector(up, -hit.timeOfImpact); o.contact.copy(pos).add(r);
       if (own) normalAt(o.contact.x, o.contact.z, n); else n.copy(hit.normal); if (n.y < 0.3) n.set(0, 1, 0); this.normal.add(n);
       o.surface = own ? surfaceAt(o.contact.x, o.contact.z, o.contact.y) : 'concrete'; main[o.surface] = (main[o.surface] ?? 0) + 1; const S = SURFACES[o.surface]; grip += S[0] / 4; drag += S[1] / 4; top += S[2] / 4;
-      vc.crossVectors(ang, r).add(vel); if (!own) { const pb = hit.collider.parent(); if (pb && !pb.isFixed()) vc.sub(pb.linvel()); }
+      vc.crossVectors(ang, r).add(vel); const below = own ? null : hit.collider.parent(); if (below && !below.isFixed()) vc.sub(below.linvel());
       // spring and damper, with a stop at the end of the travel
       const vn = vc.dot(n); let N = K * o.c - C * vn * (vn > 0 ? 1.15 : 1); if (o.c > 0.235) N += (o.c - 0.235) * K * 5; N = clamp(N, 0, M * GRAVITY * 2.6); if (was === 0 && vn < -3) this.events.land?.(i, -vn, o); F.copy(n).multiplyScalar(N); o.load = N;
       // tyre
@@ -79,6 +79,7 @@ export class Hero {
       const slip = Math.atan2(vs, Math.abs(vl) + 1.6), x = Math.abs(slip) / 0.115, curve = x < 1 ? 1.5 * x - 0.5 * x * x * x : Math.max(0.80, 1 - (x - 1) * 0.07); const cap = Math.min(mu * N * curve, (Math.abs(vs) * M * 0.17) / dt); F.addScaledVector(s, -Math.sign(vs) * cap);
       if (hand && !o.steers && Math.abs(vl) > 0.5) F.addScaledVector(f, -Math.sign(vl) * Math.min(N * mu * 0.55, 2600));
       o.slip = Math.abs(vs) + (hand && !o.steers ? Math.abs(vl) * 0.6 : 0) + (i > 1 && thr > 0 && ahead < 9 && this.launch > 0.4 ? 6 : 0); o.spin += (hand && !o.steers ? 0.15 : 1) * (vl / HERO.r + (i > 1 && thr > 0 && ahead < 8 ? (8 - ahead) * 3 : 0)) * dt;
+      if (below?.isDynamic()) below.applyImpulseAtPoint(_a.copy(F).multiplyScalar(-dt), o.contact, true); // a wreck under the wheel is pushed as hard, or two hooked cars would lift each other into the sky
       T.copy(r).addScaledVector(up, 0.27).add(pos); this.force(T, F); // pushed in above the road, or it would trip over its own tyres
     }
     this.contacts = contacts; const on = contacts / 4; if (contacts) this.normal.normalize(); else this.normal.set(0, 1, 0); this.surface = Object.entries(main).sort((p, q) => q[1] - p[1])[0]?.[0] ?? 'air'; this.launch = thr > 0 && ahead < 10 ? Math.min(1, (this.launch ?? 0) + dt * 2) : Math.max(0, (this.launch ?? 0) - dt * 2);
@@ -105,7 +106,7 @@ export class Hero {
 
     // in the air: the keys tilt the car and it tries to land on its wheels
     if (!contacts && !afloat) {
-      this.air += dt; T.crossVectors(up, _a.set(0, 1, 0)); this.body.addTorque(T.multiplyScalar(2100 * 2.2), true); F.copy(right).multiplyScalar((thr > 0 ? -1 : thr < 0 ? 1 : 0) * 1500).addScaledVector(fwd, input.steer * 1500 * (850 / 1500)).addScaledVector(up, -input.steer * 2600); this.body.addTorque(F, true); this.body.addTorque({ x: -ang.x * 2100 * 1.5, y: -ang.y * 2300 * 1.2, z: -ang.z * 1300 * 1.5 }, true);
+      this.air += dt; T.crossVectors(up, _a.set(0, 1, 0)); this.body.addTorque(T.multiplyScalar(2100 * (this.air < 0.9 ? 0.75 : 2.2)), true); F.copy(right).multiplyScalar((thr > 0 ? -1 : thr < 0 ? 1 : 0) * 1500).addScaledVector(fwd, input.steer * 1500 * (850 / 1500)).addScaledVector(up, -input.steer * 2600); this.body.addTorque(F, true); this.body.addTorque({ x: -ang.x * 2100 * 1.5, y: -ang.y * 2300 * 1.2, z: -ang.z * 1300 * 1.5 }, true);
     } else { if (this.air > 0.35) this.events.landed?.(this.air); this.air = 0; if (contacts && contacts < 4) this.body.addTorque({ x: -ang.x * 900, y: 0, z: -ang.z * 900 }, true); }
     if (ang.length() > 7) this.body.setAngvel(ang.setLength(7), true);
 
@@ -120,8 +121,12 @@ export class Hero {
   /** After world.step(): remembers the pose, moves the drawn body on its springs. */
   after(dt) {
     this.read(); this.accel.copy(this.velocity).sub(this.lastV).divideScalar(dt); this.lastV.copy(this.velocity); const L = this.lean; right.set(1, 0, 0).applyQuaternion(this.now.q); fwd.set(0, 0, -1).applyQuaternion(this.now.q);
-    const ax = this.contacts ? clamp(this.accel.dot(right), -26, 26) : 0, az = this.contacts ? clamp(this.accel.dot(fwd), -22, 18) : 0; for (const [k, a, amount] of [['z', ax, 0.0036], ['x', az, 0.0026]]) { const v = 'v' + k; L[v] += ((a * amount - L[k]) * 130 - L[v] * 15) * dt; L[k] += L[v] * dt; }
+    if (this.contacts && this.speed > 5 && this.surface !== 'asphalt' && this.surface !== 'concrete') { const w = this.now.p.x * 1.7 + this.now.p.z * 0.9, k = Math.min(this.speed, 36) * 0.012; L.vx += Math.sin(w) * Math.sin(w * 0.37 + 1) * k; L.vz += Math.sin(w * 0.71 + 2) * k; }
+    const ax = this.contacts ? clamp(this.accel.dot(right), -26, 26) : 0, az = this.contacts ? clamp(this.accel.dot(fwd), -22, 18) : 0; for (const [k, a, amount] of [['z', ax, 0.0056], ['x', az, 0.0046]]) { const v = 'v' + k; L[v] += ((a * amount - L[k]) * 130 - L[v] * 15) * dt; L[k] += L[v] * dt; }
   }
+
+  /** The body shakes on its springs: hits, and ground that is not a road. */
+  jolt(k) { this.lean.vx += (Math.random() - 0.35) * k; this.lean.vz += (Math.random() - 0.5) * k * 1.4; }
 
   /** Shifts everything along z when the strip starts over. */
   moveZ(d) { const p = this.body.translation(); this.body.setTranslation({ x: p.x, y: p.y, z: p.z + d }, true); this.now.p.z += d; this.prev.p.z += d; for (const o of this.wheels) if (o.contact) o.contact.z += d; }
@@ -131,7 +136,7 @@ export class Hero {
     root.quaternion.copy(q); root.position.copy(p).add(_a.set(0, -COM, 0).applyQuaternion(q)); body.rotation.set(this.lean.x, 0, this.lean.z); body.position.set(-this.lean.z * 0.25, 0, 0);
     this.wheels.forEach((o, i) => { const left = o.x < 0; _q.setFromEuler(_e.set(0, o.steers ? -this.steer : 0, 0)); _m.makeRotationX(left ? o.spin : -o.spin); if (left) _m.premultiply(_m2.makeRotationY(Math.PI)); _m.premultiply(_m2.makeRotationFromQuaternion(_q)); const w = (o.steers ? HERO.widthF : HERO.widthR) / 0.62; _m.multiply(_m2.makeScale(w, HERO.r, HERO.r)).setPosition(o.x, HERO.r + clamp(o.y, -DROOP, 0.12), o.z); wheels.setMatrixAt(i, _m); }); wheels.instanceMatrix.needsUpdate = true;
     const gap = Math.max(0, p.y - COM - heightAt(p.x, p.z)); under.visible = gap < 1.2 && this.depth < 0.08; under.position.y = 0.025 - gap; under.material.uniforms.uK.value = 1 - gap / 1.2;
-    uBrake.value = damp(uBrake.value, this.braking ? 1 : 0, 22, dt); fog.material.emissiveIntensity = 1.6 + uBrake.value * 2.5; const dirty = ['sand', 'dune', 'grass'].includes(this.surface) && this.speed > 6; uDirt.value = clamp(uDirt.value + (dirty ? dt * 0.03 : 0) - (this.wet ? dt * 0.8 : 0), 0, 0.85); uWet.value = clamp(uWet.value + (this.wet ? dt * 3 : -dt * 0.12), 0, 1);
+    uBrake.value = damp(uBrake.value, this.braking ? 1 : 0, 22, dt); fog.material.emissiveIntensity = 0.7 + uBrake.value * 2.2; const dirty = ['sand', 'dune', 'grass'].includes(this.surface) && this.speed > 6; uDirt.value = clamp(uDirt.value + (dirty ? dt * 0.03 : 0) - (this.wet ? dt * 0.8 : 0), 0, 0.85); uWet.value = clamp(uWet.value + (this.wet ? dt * 3 : -dt * 0.12), 0, 1);
   }
   get mph() { return Math.hypot(this.velocity.x, this.velocity.z) * MPH; }
 }

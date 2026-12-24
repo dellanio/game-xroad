@@ -1,0 +1,15 @@
+{
+  "reference": "reference-avenue.jpg",
+  "scores": {
+    "composition": { "score": 2, "capture": "captures/avenue.jpg", "evidence": "Near, middle and far planes are clear, but the street is much emptier than the reference: one near vehicle on the left, bare road at right." },
+    "silhouette": { "score": 2, "capture": "captures/avenue.jpg", "evidence": "Everything reads as black shapes, but the hero car has a trapezoid cabin and disc mirrors on sticks instead of round haunches, and the traffic is a set of similar tall boxes." },
+    "materials": { "score": 1, "capture": "captures/avenue.jpg", "evidence": "Skin, clothes and umbrella cloth share one matte look, vehicle glass is opaque black, the car paint is milky pink on the rear deck." },
+    "lighting": { "score": 2, "capture": "captures/avenue.jpg", "evidence": "One high sun gives consistent shadows, but the car body lacks the light-to-dark contrast of the reference, and in splash.jpg it has no readable shadow on the water." },
+    "people": { "score": 1, "capture": "captures/avenue.jpg", "evidence": "Pedestrians share one thin mannequin body with little or no face, and nobody dines or drives." },
+    "ground": { "score": 2, "capture": "captures/avenue.jpg", "evidence": "Grain, paint and paving are at the right scale, but the road lacks lane seams, patches and tyre marks, and splash.jpg lacks the dark band of wet sand." },
+    "depth": { "score": 2, "capture": "captures/avenue.jpg", "evidence": "The far avenue pales into haze, but the far end is nearly empty." },
+    "colour": { "score": 2, "capture": "captures/park.jpg", "evidence": "The palette matches, but the shrubs are a raw neon green and the clouds lack warm lit sides and blue-violet undersides." },
+    "motion": { "score": 2, "capture": "captures/motion.jpg", "evidence": "Things tumble independently, but the car stays dead level through six frames of impacts and hangs flat in the air in jump.jpg." },
+    "readability": { "score": 2, "capture": "captures/avenue.jpg", "evidence": "Car, lane, traffic and speed are understood at once, but in motion.jpg a pile of loungers above the bonnet hides the way ahead." }
+  }
+}

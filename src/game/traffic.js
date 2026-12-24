@@ -5,9 +5,9 @@ import { heightAt, rampDistance } from '../world/terrain.js';
 import { ROADWORK } from '../world/town.js';
 import { G, RAPIER, groups } from './physics.js';
 
-export const COUNTS = { taxi: 12, sedan: 18, suv: 11, van: 9, pickup: 9, convertible: 14, golf: 4, bus: 2, flatbed: 5 }; // 84
-const PARKED = { taxi: 2, sedan: 8, suv: 5, van: 3, pickup: 4, convertible: 6 };
-const RANGE = 290, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+export const COUNTS = { taxi: 13, sedan: 20, suv: 13, van: 10, pickup: 11, convertible: 16, golf: 4, bus: 2, flatbed: 5 }; // 94
+const PARKED = { taxi: 2, sedan: 10, suv: 7, van: 4, pickup: 6, convertible: 8 };
+const RANGE = 250, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Cars follow their lane, keep their distance, change lane before roadwork, stop for people on the crosswalk. They are moved by
@@ -89,6 +89,6 @@ export class TrafficAI {
       _p.lerpVectors(c.p0, c.p1, alpha); _q.slerpQuaternions(c.q0, c.q1, alpha); _m.compose(_p, _q, _s); mesh.setMatrixAt(mesh.count, _m); mesh.setColorAt(mesh.count++, c.color); const f = c.f;
       for (const z of f.wheels) for (const s of [-1, 1]) { _m2.makeRotationX(s < 0 ? c.spin : -c.spin); const e = _m2.elements, w = c.name === 'bus' || c.name === 'flatbed' ? 0.48 : 0.36; if (s < 0) { for (const j of [0, 4, 8]) { e[j] *= -1; e[j + 2] *= -1; } } for (let j = 0; j < 3; j++) { e[j] *= w; e[4 + j] *= f.r; e[8 + j] *= f.r; } e[12] = s * f.track; e[13] = f.r; e[14] = z; _m2.premultiply(_m); W.setMatrixAt(wheel++, _m2); }
     }
-    W.count = wheel; for (const n in B) B[n].instanceMatrix.needsUpdate = B[n].instanceColor.needsUpdate = true; W.instanceMatrix.needsUpdate = true;
+    W.count = wheel; for (const [pane, body] of this.fleet.panes ?? []) pane.count = body.count; for (const n in B) B[n].instanceMatrix.needsUpdate = B[n].instanceColor.needsUpdate = true; W.instanceMatrix.needsUpdate = true;
   }
 }

@@ -12,7 +12,7 @@ uniform sampler2D tClouds, tCirrus; uniform vec3 uSun; uniform float uTime;
 vec3 skyGradient(vec3 d){ float h = max(d.y, 0.); vec3 c = mix(vec3(.50, .75, .90), vec3(.205, .47, .82), smoothstep(0., .22, h)); c = mix(c, vec3(.060, .205, .56), smoothstep(.10, .62, h)); c = mix(vec3(.70, .85, .93), c, smoothstep(-.01, .075, h)); 
   float s = max(dot(d, uSun), 0.); return c + vec3(1., .86, .66) * (.22 * pow(s, 9.) + .5 * pow(s, 90.)); }
 vec4 cloudsAt(vec3 d){ float el = degrees(asin(clamp(d.y, -1., 1.))); vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + uTime * .00016, el / 42.); vec2 dx = dFdx(uv), dy = dFdy(uv); dx.x = fract(dx.x + .5) - .5; dy.x = fract(dy.x + .5) - .5;
-  vec4 c = textureGrad(tClouds, vec2(uv.x, clamp(uv.y, .001, .998)), dx, dy); c.rgb *= 1.14; c.a *= step(-.001, uv.y) * smoothstep(1., .96, uv.y); return c; }
+  vec4 c = textureGrad(tClouds, vec2(uv.x, clamp(uv.y, .001, .998)), dx, dy); c.rgb *= mix(vec3(.98, 1.03, 1.17), vec3(1.20, 1.15, 1.07), smoothstep(.42, .92, c.g)); c.a *= step(-.001, uv.y) * smoothstep(1., .96, uv.y); return c; }
 float cirrusAt(vec3 d){ if (d.y < .02) return 0.; vec2 p = d.xz / (d.y + .16); return texture2D(tCirrus, p * .17 + vec2(uTime * .0004, 0.)).r * smoothstep(.06, .30, d.y); }
 vec3 skyColor(vec3 d){ vec3 c = skyGradient(d); c = mix(c, vec3(.98, 1., 1.02), cirrusAt(d) * .95); vec4 k = cloudsAt(d); return mix(c, k.rgb, k.a); }
 `;

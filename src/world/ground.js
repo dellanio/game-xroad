@@ -50,9 +50,11 @@ export function createGround({ scene, surfaces, time }) {
     float lane = min(abs(ax - 1.85), abs(ax - 5.35)); float track = exp(-pow((lane - .78) / .24, 2.)), oil = exp(-pow(lane / .33, 2.));
     gCol *= 1. - .13 * track - .26 * oil * smoothstep(.35, .7, big); gRough -= .13 * track;
     // repaired patches with sealed borders
-    vec2 pc = vec2(floor((vW.x + 9.4) / 3.6), floor(vW.z / 12.)); vec2 pf = vec2(fract((vW.x + 9.4) / 3.6), fract(vW.z / 12.)); float has = step(.80, h21(mod(pc, 120.) + 5.));
+    vec2 pc = vec2(floor((vW.x + 9.4) / 3.6), floor(vW.z / 12.)); vec2 pf = vec2(fract((vW.x + 9.4) / 3.6), fract(vW.z / 12.)); float has = step(.68, h21(mod(pc, 120.) + 5.));
     vec2 lo = vec2(.12, .1 + .3 * h21(pc + 1.)), hi = vec2(.9, .5 + .4 * h21(pc + 2.)); vec2 q = min(pf - lo, hi - pf); float inside = has * step(0., min(q.x, q.y)); float rim = has * smoothstep(.02, .0, abs(min(q.x * 3.6, q.y * 12.)) - .02);
-    gCol = mix(gCol, gCol * .62 + .004, inside); gCol = mix(gCol, vec3(.012), rim * .8); gRough = mix(gRough, .45, rim * .8);
+    gCol = mix(gCol, gCol * .56 + .003, inside); gCol = mix(gCol, vec3(.012), rim * .8); gRough = mix(gRough, .45, rim * .8);
+    // skid marks, two and two, bending out of the lane
+    vec2 sk = vec2(floor(vW.z / 48.), step(0., vW.x)); float sh = h21(mod(sk, 120.) + 11.), sz = fract(vW.z / 48.), sx = vW.x - (sk.y * 2. - 1.) * (1.85 + 3.5 * step(.5, sh)) - (sh - .5) * 3.2 * sz * sz; float skid = step(.42, fract(sh * 7.)) * smoothstep(.05 + sh * .3, .16 + sh * .3, sz) * smoothstep(.85, .55, sz) * (line(abs(sx), .78, .10) * (.55 + .45 * a.g)); gCol *= 1. - .52 * skid;
     // cracks sealed with tar
     float wob = fbm(vW.xz / vec2(2.5, 3.75), 384.); float tar = line(vW.x + (wob - .5) * 2.2, floor(h21(vec2(floor(vW.z / 60.), 3.)) * 4.) * 3.5 - 5.2, .022) * step(.45, fract(vW.z / 60. + .3)); gCol = mix(gCol, vec3(.012), tar * .85); gRough = mix(gRough, .4, tar);
     // paint
@@ -61,7 +63,7 @@ export function createGround({ scene, surfaces, time }) {
     float cz = abs(mod(vW.z, 120.) - 60.), cross = step(cz, 1.9) * step(ax, 8.9), near = step(cz, 6.);
     float dash = step(fract(vW.z / 9.), .36) * line(ax, 3.6, .065) * (1. - near);
     float solid = line(ax, 7.15, .06) * (1. - near), ticks = step(7.15, ax) * step(ax, 9.1) * line(mod(vW.z + 3., 6.), 3., .05) * (1. - near);
-    float zebra = cross * line(mod(vW.x + .6, 1.2), .6, .3) * smoothstep(1.9, 1.86, cz); float stop = line(vW.z > 0. ? mod(vW.z, 120.) : mod(vW.z, 120.), vW.x > 0. ? 64.6 : 55.4, .2) * step(.4, ax) * step(ax, 7.1);
+    float zebra = cross * smoothstep(.3 + fwidth(vW.x) * .7, .3 - fwidth(vW.x) * .7, abs(mod(vW.x + .6, 1.2) - .6)) * smoothstep(1.9, 1.86, cz); float stop = line(vW.z > 0. ? mod(vW.z, 120.) : mod(vW.z, 120.), vW.x > 0. ? 64.6 : 55.4, .2) * step(.4, ax) * step(ax, 7.1);
     float white = max(max(dash, max(solid, ticks)), max(zebra, stop));
     gCol = mix(gCol, vec3(.66, .66, .63), white * wear); gCol = mix(gCol, vec3(.74, .42, .035), yellow * (1. - near) * wear); gRough = mix(gRough, .62, max(white, yellow) * wear); gN *= 1. - .45 * max(white, yellow) * wear;
     // dust and leaves gathered along the kerb
@@ -94,8 +96,8 @@ export function createGround({ scene, surfaces, time }) {
     // raked lanes left by the beach tractor
     float lane = smoothstep(9., 7.5, abs(vW.x - 66. - 3. * sin(vW.z * .01308997))); gN.z += sin(vW.x * 34. + n2 * 2.) * .16 * lane * flatK;
     // wet sand: darker, smoother, and shiny where the last wave has just left
-    float run = vW.x - (${SHORE.toFixed(1)} - 3.2 - swash(vW.z, uTime)); float damp = smoothstep(-9., -1., vW.x - ${(SHORE - 1).toFixed(1)} + (n1 - .5) * 4.), film = smoothstep(-1.6, 1.2, run);
-    vec3 wetCol = sand * vec3(.44, .41, .38); gCol = mix(gCol, wetCol, damp); gRough = mix(gRough, .42, damp); gN *= 1. - .75 * damp; gRough = mix(gRough, .10, film); gN *= 1. - .8 * film;
+    float run = vW.x - (${SHORE.toFixed(1)} - 3.2 - swash(vW.z, uTime)); float damp = smoothstep(-12., -3., vW.x - ${(SHORE - 1).toFixed(1)} + (n1 - .5) * 4.), film = smoothstep(-1.6, 1.2, run);
+    vec3 wetCol = sand * vec3(.40, .365, .33); gCol = mix(gCol, wetCol, damp); gRough = mix(gRough, .42, damp); gN *= 1. - .75 * damp; gRough = mix(gRough, .10, film); gN *= 1. - .8 * film;
     // light bent by the waves, on the bottom
     float under = smoothstep(${(WATER_Y - 0.05).toFixed(2)}, ${(WATER_Y - 0.5).toFixed(2)}, vW.y); vec2 cu = vW.xz / 6.; float ca = texture2D(tW, cu + vec2(uTime * .021, uTime * .013)).r * texture2D(tW, cu * 1.37 - vec2(uTime * .017, -uTime * .02)).r; gCol = mix(gCol, sand * vec3(.55, .56, .50) + ca * .55, under);`);
   // the shared function has to exist before the body uses it

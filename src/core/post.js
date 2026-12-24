@@ -1,3 +1,4 @@
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import * as THREE from 'three';
 import { smooth } from '../config.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -16,7 +17,7 @@ export function createPost(renderer, scene, camera) {
   const ao = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, format: THREE.RedFormat }), ao2 = ao.clone();
   const glow = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(1, 1, half)), glowB = glow.map(() => new THREE.WebGLRenderTarget(1, 1, half));
   const size = new THREE.Vector2(), inv = new THREE.Matrix4(), prev = new THREE.Matrix4(), now = new THREE.Matrix4();
-  const quality = { ao: true, bloom: true, blur: 10, scale: 1 };
+  const quality = { ao: true, bloom: true, blur: 14, scale: 1 };
   let first = true;
 
   const DEPTH = 'uniform sampler2D tDepth; uniform vec2 uNF; float linear(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }';
@@ -38,27 +39,30 @@ export function createPost(renderer, scene, camera) {
   const soft = quadOf('varying vec2 vUv; uniform sampler2D tA; uniform vec2 uD; void main(){ vec3 c = texture2D(tA, vUv).rgb * .227; c += (texture2D(tA, vUv + uD * 1.385).rgb + texture2D(tA, vUv - uD * 1.385).rgb) * .316; c += (texture2D(tA, vUv + uD * 3.23).rgb + texture2D(tA, vUv - uD * 3.23).rgb) * .0703; gl_FragColor = vec4(c, 1.); }',
     { tA: { value: null }, uD: { value: new THREE.Vector2() } });
 
-  const last = quadOf(/* glsl */`varying vec2 vUv; uniform sampler2D tScene, tAo, tG0, tG1, tG2; ${DEPTH} uniform mat4 uInv, uPrev; uniform float uShutter, uSpeed, uAo, uGlow, uAspect; uniform int uN;
+  const last = quadOf(/* glsl */`#include <tonemapping_pars_fragment>
+    varying vec2 vUv; uniform sampler2D tScene, tAo, tG0, tG1, tG2; ${DEPTH} uniform mat4 uInv, uPrev; uniform float uShutter, uSpeed, uAo, uGlow, uAspect; uniform int uN;
     vec4 tap(vec2 u){ vec4 s = texture2D(tScene, u); return any(isnan(s)) ? vec4(0.) : s; } // one bad pixel must not grow into a black block
     void main(){ float d = texture2D(tDepth, vUv).x; vec4 c0 = tap(vUv); vec4 w = uInv * vec4(vUv * 2. - 1., d * 2. - 1., 1.); vec4 q = uPrev * vec4(w.xyz / w.w, 1.); vec2 vel = (vUv - (q.xy / q.w * .5 + .5)) * uShutter;
       vec2 away = (vUv - vec2(.5, .47)) * vec2(1., .9); vel += away * uSpeed * smoothstep(.16, .75, length(away * vec2(uAspect * .62, 1.))) * (d < 1. ? 1. : .35); // tunnel feel at the edges
-      float m = length(vel); vel *= min(1., .030 / max(m, 1e-5)); vel *= c0.a;
-      vec3 col = c0.rgb; float n = 1.; if (uN > 0 && length(vel) > .0006) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; for (int i = 0; i < uN; i++) { float t = (float(i) + .5 + j) / float(uN) - .5; vec4 s = tap(vUv + vel * t * 2.); col += s.rgb * s.a; n += s.a; } col /= n; }
+      float m = length(vel); vel *= min(1., .030 / max(m, 1e-5)); 
+      vec3 col = c0.rgb; float n = 0.; vec3 sum = vec3(0.); if (uN > 0 && length(vel) > .0006) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; j *= .8; for (int i = 0; i < uN; i++) { float t = (float(i) + .5 + j) / float(uN) - .5; vec4 s = tap(vUv + vel * t * 2.); sum += s.rgb * s.a; n += s.a; } if (n > .5) col = mix(c0.rgb, sum / n, clamp(c0.a, 0., 1.)); } // the edge of the car keeps its antialiasing
       float a = mix(1., texture2D(tAo, vUv).r, uAo); float lum = dot(col, vec3(.2126, .7152, .0722)); col *= mix(vec3(1.), pow(vec3(a), vec3(1.0, .96, .90)), smoothstep(3., .6, lum));
       col += (texture2D(tG0, vUv).rgb * .5 + texture2D(tG1, vUv).rgb * .3 + texture2D(tG2, vUv).rgb * .2) * uGlow;
       vec2 e = vUv - .5; col *= 1. - dot(e, e) * .30;
       gl_FragColor = vec4(col, 1.);
-      #include <tonemapping_fragment>
+      gl_FragColor.rgb = ACESFilmicToneMapping(gl_FragColor.rgb);
       vec3 k = gl_FragColor.rgb; float g = dot(k, vec3(.2126, .7152, .0722)); k = mix(vec3(g), k, 1.10); gl_FragColor.rgb = clamp(k, 0., 1.);
-      #include <colorspace_fragment>
+      gl_FragColor = sRGBTransferOETF(gl_FragColor);
       gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00583)))) - .5) / 255.; }`,
-  { tScene: { value: main.texture }, tAo: { value: ao.texture }, tG0: { value: glow[0].texture }, tG1: { value: glow[1].texture }, tG2: { value: glow[2].texture }, tDepth: { value: main.depthTexture }, uNF, uInv: { value: inv }, uPrev: { value: prev }, uShutter: { value: 0 }, uSpeed: { value: 0 }, uAo: { value: 1 }, uGlow: { value: 0.3 }, uAspect: { value: 1 }, uN: { value: 10 } },
-  { toneMapped: true });
+  { tScene: { value: main.texture }, tAo: { value: ao.texture }, tG0: { value: glow[0].texture }, tG1: { value: glow[1].texture }, tG2: { value: glow[2].texture }, tDepth: { value: main.depthTexture }, uNF, uInv: { value: inv }, uPrev: { value: prev }, uShutter: { value: 0 }, uSpeed: { value: 0 }, uAo: { value: 1 }, uGlow: { value: 0.3 }, uAspect: { value: 1 }, uN: { value: 10 }, toneMappingExposure: { value: renderer.toneMappingExposure } },
+  { toneMapped: false });
+  // the bright beach eats the four samples along the edge of a dark car, so edges get a second pass once the picture has its final tones
+  const ldr = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), edges = quadOf(FXAAShader.fragmentShader, { tDiffuse: { value: ldr.texture }, resolution: { value: new THREE.Vector2() } }, { toneMapped: false });
 
   function resize() {
     renderer.getDrawingBufferSize(size);
     const w = Math.round(size.x * quality.scale), h = Math.round(size.y * quality.scale);
-    main.setSize(w, h); ao.setSize(w >> 1, h >> 1); ao2.setSize(w >> 1, h >> 1);
+    main.setSize(w, h); ldr.setSize(w, h); edges.material.uniforms.resolution.value.set(1 / w, 1 / h); ao.setSize(w >> 1, h >> 1); ao2.setSize(w >> 1, h >> 1);
     glow.forEach((t, i) => { t.setSize(w >> (i + 1), h >> (i + 1)); glowB[i].setSize(w >> (i + 1), h >> (i + 1)); });
     aoQuad.material.uniforms.uPx.value.set(2 / w, 2 / h); last.material.uniforms.uAspect.value = w / h;
   }
@@ -81,7 +85,7 @@ export function createPost(renderer, scene, camera) {
     u.uGlow.value = quality.bloom ? 0.32 : 0; u.uN.value = quality.blur;
     // a 1/180 s exposure, whatever the refresh rate
     u.uShutter.value = dt > 0 ? Math.min(0.0056 / dt, 1.2) : 0; u.uSpeed.value = 0.026 * smooth(18, 48, speed);
-    run(last, null); prev.copy(now);
+    u.toneMappingExposure.value = renderer.toneMappingExposure; run(last, ldr); run(edges, null); prev.copy(now);
   }
   void gl;
   return { render, resize, quality, target: main, cutScene() { first = true; }, shift(m) { prev.multiply(m); } };

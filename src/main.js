@@ -75,14 +75,14 @@ async function boot() {
   function rewind(d) { hero.moveZ(d); pool.moveZ(d); traffic.moveZ(d); people.moveZ(d); particles.moveZ(d); tracks.moveZ(d); ambient.moveZ(d); chase.camera.position.z += d; post.shift(new THREE.Matrix4().makeTranslation(0, 0, -d)); field.dirty = true; greens.shift(); }
   function draw(dt, alpha) {
     hero.draw(alpha, dt); if (free) { camera.position.set(...free.slice(0, 3)); camera.up.set(0, 1, 0); camera.lookAt(...free.slice(3, 6)); camera.fov = free[6] ?? 58; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); } else if (chase.update(dt, hero)) post.cutScene(); const z = camera.position.z; eye.value.copy(camera.position);
-    ground.update(z); sea.update(z); greens.update(z); for (let i = 0; i < CHUNKS; i++) ground.chunks[i].position.z = hotels.chunks[i].position.z = z + loopDelta(i * CHUNK + CHUNK / 2, z) - CHUNK / 2;
+    ground.update(z); sea.update(z); sea.car(hero); greens.update(z); for (let i = 0; i < CHUNKS; i++) ground.chunks[i].position.z = hotels.chunks[i].position.z = z + loopDelta(i * CHUNK + CHUNK / 2, z) - CHUNK / 2;
     view.set(camera); pool.draw(alpha); field.update(view); traffic.draw(alpha, view); people.draw(view); ambient.update(time.value, dt, z, hero); particles.update(dt, camera.position); tracks.flush(now); hud.update(dt, hero.mph, hero.boost, driving); audio.update(dt, hero, ambient.state.heli.distanceTo(camera.position), Math.max(0, SHORE - camera.position.x));
     renderer.info.reset(); post.render(dt, Math.hypot(hero.velocity.x, hero.velocity.z)); tracks.after();
   }
   let free = null;
 
   // slower computers: first fewer pixels, then no occlusion. Never while measuring.
-  let slow = 0, fast = 0, level = 0; const LEVELS = [{ scale: 1, ao: true, blur: 10 }, { scale: 0.85, ao: true, blur: 8 }, { scale: 0.75, ao: false, blur: 6 }, { scale: 0.6, ao: false, blur: 0 }];
+  let slow = 0, fast = 0, level = 0; const LEVELS = [{ scale: 1, ao: true, blur: 14 }, { scale: 0.85, ao: true, blur: 8 }, { scale: 0.75, ao: false, blur: 6 }, { scale: 0.6, ao: false, blur: 0 }];
   const adapt = (ms) => { if (measure.active || scripted) return; if (ms > 21) { slow++; fast = 0; } else if (ms < 17.5) { fast++; slow = Math.max(0, slow - 1); } if (slow > 90 && level < 3) { level++; slow = fast = 0; Object.assign(post.quality, LEVELS[level]); post.resize(); } else if (fast > 1500 && level > 0) { level--; slow = fast = 0; Object.assign(post.quality, LEVELS[level]); post.resize(); } };
 
   const auto = measure.active ? (t) => ({ throttle: 1, steer: Math.sin(t * 0.7) * 0.35, handbrake: false, boost: t % 9 < 3 }) : null; // the measured run always drives the same way
