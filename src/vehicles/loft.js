@@ -55,12 +55,12 @@ export const bodyUniforms = ({ side = [99, 99, 99, 99], slant = [0, 0], screen =
 });
 
 /** Road wheel, axle along x, outside towards +x. Radius 1, scaled by whoever draws it. */
-export function addWheel(s, { spokes = 5, rim = '#c4c9cc', width = 0.62, dark = false } = {}) {
+export function addWheel(s, { spokes = 5, rim = '#c4c9cc', width = 0.62, dark = false, far = false } = {}) {
   const w = width / 2; s.look('#141516', { rough: 0.92 });
-  s.lathe([[0.62, -w], [0.9, -w], [0.97, -w * 0.88], [1, -w * 0.6], [1, w * 0.6], [0.97, w * 0.88], [0.9, w], [0.66, w * 0.96]], 28, 0, 0, 0, 0, 0, -Math.PI / 2);
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; s.look('#0c0d0e', { rough: 1 }); for (const k of [-0.45, 0.45]) s.box(w * 0.62, 0.012, 0.03, k * w * 1.1, Math.cos(a) * 1.0, Math.sin(a) * 1.0, a + k * 0.5, 0, 0); }
-  s.look(rim, { rough: dark ? 0.35 : 0.25, metal: 0.85 }); s.lathe([[0.60, -w * 0.9], [0.66, w * 0.7], [0.69, w * 0.98], [0.65, w * 1.0], [0.6, w * 0.6]], 28, 0, 0, 0, 0, 0, -Math.PI / 2);
-  s.look('#1c1e20', { rough: 0.7, metal: 0.3 }); s.cyl(0.62, 0.62, 0.02, -w * 0.15, 0, 0, 24, 0, 0, Math.PI / 2); s.look('#7d8286', { rough: 0.4, metal: 0.9 }); s.cyl(0.46, 0.46, 0.04, w * 0.02, 0, 0, 24, 0, 0, Math.PI / 2);
+  s.lathe([[0.62, -w], [0.9, -w], [0.97, -w * 0.88], [1, -w * 0.6], [1, w * 0.6], [0.97, w * 0.88], [0.9, w], [0.66, w * 0.96]], far ? 18 : 28, 0, 0, 0, 0, 0, -Math.PI / 2);
+  for (let i = 0; i < (far ? 0 : 24); i++) { const a = (i / 24) * 6.2832; s.look('#0c0d0e', { rough: 1 }); for (const k of [-0.45, 0.45]) s.box(w * 0.62, 0.012, 0.03, k * w * 1.1, Math.cos(a) * 1.0, Math.sin(a) * 1.0, a + k * 0.5, 0, 0); }
+  s.look(rim, { rough: dark ? 0.35 : 0.25, metal: 0.85 }); s.lathe([[0.60, -w * 0.9], [0.66, w * 0.7], [0.69, w * 0.98], [0.65, w * 1.0], [0.6, w * 0.6]], far ? 18 : 28, 0, 0, 0, 0, 0, -Math.PI / 2);
+  s.look('#1c1e20', { rough: 0.7, metal: 0.3 }); s.cyl(0.62, 0.62, 0.02, -w * 0.15, 0, 0, far ? 12 : 24, 0, 0, Math.PI / 2); s.look('#7d8286', { rough: 0.4, metal: 0.9 }); s.cyl(0.46, 0.46, 0.04, w * 0.02, 0, 0, far ? 12 : 24, 0, 0, Math.PI / 2);
   s.look(rim, { rough: dark ? 0.35 : 0.25, metal: 0.85 }); for (let i = 0; i < spokes; i++) { const a = (i / spokes) * 6.2832; s.at(0, 0, 0, a, 0, 0, (q) => { for (const k of [-1, 1]) q.mesh([[w * 0.55, 0.08, k * 0.13], [w * 0.55, 0.10, k * 0.02], [w * 0.92, 0.64, k * 0.20], [w * 0.92, 0.64, k * 0.09], [w * 0.2, 0.1, k * 0.1], [w * 0.5, 0.64, k * 0.17]], k > 0 ? [[0, 2, 1], [1, 2, 3], [0, 4, 5], [0, 5, 2], [1, 3, 5], [1, 5, 4]] : [[0, 1, 2], [1, 3, 2], [0, 5, 4], [0, 2, 5], [1, 5, 3], [1, 4, 5]]); }); }
   s.cyl(0.13, 0.13, 0.05, w * 0.6, 0, 0, 12, 0, 0, Math.PI / 2);
 }

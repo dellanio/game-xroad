@@ -23,7 +23,7 @@ export class Hero {
   constructor({ physics, model, events }) {
     this.physics = physics; this.world = physics.world; this.model = model; this.events = events;
     this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true).setCanSleep(false).setAdditionalMassProperties(M, { x: 0, y: 0, z: 0 }, { x: 2100, y: 2300, z: 850 }, { x: 0, y: 0, z: 0, w: 1 }));
-    const mask = groups(G.HERO, G.WORLD | G.CAR), shell = (d) => this.world.createCollider(d.setDensity(0).setFriction(0.18).setRestitution(0.12).setCollisionGroups(mask).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(9000), this.body);
+    const mask = groups(G.HERO, G.WORLD | G.CAR | G.RAMP), shell = (d) => this.world.createCollider(d.setDensity(0).setFriction(0.18).setRestitution(0.12).setCollisionGroups(mask).setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(9000), this.body);
     this.shells = [shell(RAPIER.ColliderDesc.roundCuboid(0.80, 0.15, 1.95, 0.12).setTranslation(0, 0.10, 0)), shell(RAPIER.ColliderDesc.roundCuboid(0.48, 0.14, 0.62, 0.08).setTranslation(0, 0.47, 0.15))];
     this.wheels = WHEELS.map(([x, z], i) => ({ x, z, steers: i < 2, hit: false, c: 0, y: 0, spin: 0, slip: 0, load: 0, surface: 'asphalt', px: 0, py: 0, pz: 0 }));
     this.steer = 0; this.drift = 0; this.boost = 1; this.boosting = false; this.speed = 0; this.forward = 0; this.air = 0; this.down = 0; this.surface = 'asphalt'; this.throttle = 0; this.braking = false; this.gear = 1; this.rpm = 0.15; this.depth = 0; this.shift = 0; this.beta = 0;
@@ -84,10 +84,11 @@ export class Hero {
     this.contacts = contacts; const on = contacts / 4; if (contacts) this.normal.normalize(); else this.normal.set(0, 1, 0); this.surface = Object.entries(main).sort((p, q) => q[1] - p[1])[0]?.[0] ?? 'air'; this.launch = thr > 0 && ahead < 10 ? Math.min(1, (this.launch ?? 0) + dt * 2) : Math.max(0, (this.launch ?? 0) - dt * 2);
 
     // water: drag that grows with depth, then the car floats, then the open sea sends it back
-    const level = WATER_Y + (pos.x > 104 ? waveHeight(pos.x, pos.z, time) : 0), floor = heightAt(pos.x, pos.z); this.depth = pos.x > 104 ? Math.max(0, level - floor) : 0; const sub = pos.x > 104 ? clamp(level - (pos.y - 0.30), 0, 1.4) : 0; this.wet = sub > 0.02 && pos.x > 112;
+    const level = WATER_Y + (pos.x > 104 ? waveHeight(pos.x, pos.z, time) : 0), floor = heightAt(pos.x, pos.z); this.depth = pos.x > 104 ? Math.max(0, level - floor) : 0; const sub = pos.x > 104 ? clamp(level - (pos.y - 0.30), 0, 1.4) : 0; this.wet = pos.x > 110 && (sub > 0.02 || (on > 0 && this.depth > 0.012));
     if (this.depth > 0 && sub > 0) { water = Math.min(this.depth, 0.6); drag += 14 * water * (flat / 20) ** 2; const lift = 1.5 * GRAVITY * Math.max(0, sub - 0.28) / 0.35; this.body.addForce({ x: 0, y: M * (lift - (lift > 0 ? vel.y * 3.2 : 0)), z: 0 }, true); }
     const afloat = sub > 0.28 ? 1 - on : 0; this.afloat = afloat; if (pos.x > DEEP - 14) { const k = (pos.x - DEEP + 14) / 14; this.body.addForce({ x: -M * Math.min(26, 13 * k * k + (vel.x > 0 ? vel.x * 1.6 : 0)), y: 0, z: 0 }, true); }
 
+    if (vel.y > 17) this.body.setLinvel({ x: vel.x, y: 17, z: vel.z }, true); // no jump higher than the hotels
     // engine and brakes, along the ground
     const pull = on || afloat * 0.62; F.set(0, 0, 0); f.copy(fwd).addScaledVector(this.normal, -fwd.dot(this.normal)).normalize(); this.throttle = thr; this.braking = false;
     if (pull) {

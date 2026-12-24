@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { canvasTexture } from '../core/bake.js';
 import { rng } from '../core/random.js';
+import { NEAR_FADE } from '../core/geo.js';
 
 // Coconut palms: a curved ringed trunk and drooping fronds. The leaflets are cut out of a drawn texture.
 
@@ -54,12 +55,12 @@ export function palmMaterials({ time, renderer }) {
   const an = renderer.capabilities.getMaxAnisotropy();
   const frond = canvasTexture(1024, 256, drawFrond, { anisotropy: an });
   const bark = canvasTexture(128, 256, (g, w, h) => { const r = rng(3); g.fillStyle = '#a3917a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { g.fillStyle = `rgba(70,55,40,${0.35 + r() * 0.3})`; g.fillRect(0, y, w, 3 + r() * 3); g.fillStyle = `rgba(235,220,200,${0.12 + r() * 0.2})`; g.fillRect(0, y + 5, w, 4); } for (let i = 0; i < 700; i++) { g.fillStyle = r() < 0.5 ? 'rgba(60,45,32,.22)' : 'rgba(225,210,190,.2)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 4 + r() * 14); } }, { repeat: true });
-  const trunk = new THREE.MeshStandardMaterial({ map: bark, vertexColors: true, roughness: 0.92 }); trunk.onBeforeCompile = (s) => swayInto(s, time);
+  const trunk = new THREE.MeshStandardMaterial({ map: bark, vertexColors: true, roughness: 0.92 }); trunk.onBeforeCompile = (s) => { swayInto(s, time); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `${NEAR_FADE}\n#include <map_fragment>`); };
   const crown = new THREE.MeshStandardMaterial({ map: frond, vertexColors: true, roughness: 0.52, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
   crown.onBeforeCompile = (s) => {
     swayInto(s, time);
     // light through the leaves, and mipmaps that keep their coverage
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tx = texture2D(map, vMapUv); vec2 px = fwidth(vMapUv * vec2(1024., 256.)); tx.a *= 1. + .32 * clamp(log2(max(px.x, px.y)), 0., 4.); diffuseColor *= tx;')
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `${NEAR_FADE} vec4 tx = texture2D(map, vMapUv); vec2 px = fwidth(vMapUv * vec2(1024., 256.)); tx.a *= 1. + .32 * clamp(log2(max(px.x, px.y)), 0., 4.); diffuseColor *= tx;`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(.95, 1.05, .35) * .34;\n#include <opaque_fragment>');
   };

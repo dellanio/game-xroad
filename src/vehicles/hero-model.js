@@ -21,7 +21,7 @@ const bend = (x, z) => (z > 0 ? z - 0.20 * (Math.abs(x) / 0.95) ** 3.4 * ramp(1.
 const keepSharp = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = 0.;'); }; // alpha 0 = no motion blur
 const wrap = (m, fn) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); fn?.(s); keepSharp(s); }; m.customProgramCacheKey = () => 'hero-' + m.name; return m; };
 
-export function createHeroModel({ shape, envIntensity = 0.95 }) {
+export function createHeroModel({ shape, envIntensity = 0.62 }) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); // `body` rolls and pitches, wheels stay on the ground
   const uBrake = { value: 0 }, uDirt = { value: 0 }, uWet = { value: 0 };
 
@@ -34,25 +34,26 @@ export function createHeroModel({ shape, envIntensity = 0.95 }) {
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position; vQ = uv;');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOb; varying vec2 vQ; uniform float uDirt, uWet; ${NOISE} ${BODY_GLSL}`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
-        if (inArch(vOb, vQ, .5)) discard; vec3 mk = bodyMask(vOb, vQ); float glass = mk.x, coat = 1.;
+        if (inArch(vOb, vQ, .5) || (vQ.x > 1.5 && abs(vOb.x) > .64 && vOb.y < .37 + .11 * smoothstep(.64, .84, abs(vOb.x)))) discard; vec3 mk = bodyMask(vOb, vQ); float glass = mk.x, coat = 1.;
         // air intake behind the door, vents on the nose, black sill
         float intake = box1(vQ.x + (vQ.y - 3.) * .10, .56, .80) * box1(vQ.y, 1.7, 3.7), nose = box1(abs(vOb.x), .30, .66) * box1(vQ.x + abs(vOb.x) * .1, -2.17, -2.03) * step(4., vQ.y), sill = smoothstep(.62, .5, vQ.y) * step(vQ.x, 2.05);
         float lamp = step(vQ.x, -1.62) * step(3.6, vQ.y) * box1(vQ.x + abs(vOb.x) * .55, -1.45, -1.33) * box1(abs(vOb.x), .50, .84);
         float hood = line1(vQ.x, -.99, .005) * step(4.2, vQ.y) + line1(abs(vOb.x), .52 + (vQ.x + 1.) * .05, .004) * box1(vQ.x, -1.95, -.99) + line1(vQ.x, .455, .005) * step(4.5, vQ.y) + line1(vQ.x, 1.86, .005) * step(4.4, vQ.y);
-        float flake = h21(floor(vOb.xz * 900.) + floor(vOb.y * 900.)); vec3 red = mix(vec3(.30, .002, .004), vec3(.52, .006, .008), flake * .35 + .3);
+        float flake = h21(floor(vOb.xz * 900.) + floor(vOb.y * 900.)); vec3 red = mix(vec3(.34, .003, .001), vec3(.60, .012, .003), flake * .35 + .3);
         diffuseColor.rgb = red; float lz = clamp((vQ.x - .40) / 1.10, 0., 1.), louver = box1(vQ.x, .39, 1.50) * box1(abs(vOb.x), -1., mix(.50, .585, lz)) * step(5.5, vQ.y); float black = max(max(max(intake, nose), sill), louver); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.010, .011, .012), max(black, glass)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .78, .8), lamp); diffuseColor.rgb *= 1. - .85 * clamp(max(mk.y, hood), 0., 1.) * (1. - glass);
         float mud = uDirt * smoothstep(.75, .15, vOb.y + .25 * fbm(vOb.zy * 5., 999.)) * smoothstep(.25, .6, fbm(vOb.zy * 9. + vOb.x, 999.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .34, .23), mud * .75); coat = (1. - black * .8) * (1. - mud);
         float drops = uWet * smoothstep(.62, .7, vn(vOb.zy * 60. + vOb.x * 40., 9999.)) * .5;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .55, black), .04, max(glass, lamp)); roughnessFactor = mix(roughnessFactor, .9, mud); roughnessFactor = mix(roughnessFactor, .08, drops);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = .28 * (1. - max(black, glass)) + lamp * .5;')
       .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(clearcoatNormal + drops * .25 * (vec3(vn(vOb.zy * 60., 999.), vn(vOb.zy * 60. + 9., 999.), 0.) - .5));\n#endif')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= coat;');
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= coat;')
+      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(1.), vec3(1., .66, .60), .85 * (1. - max(black, glass)) * (1. - lamp) * (1. - mud)); // the sky must not wash the red out\n#include <opaque_fragment>');
   });
   const shell = new THREE.Mesh(s.build(), paint); shell.castShadow = shell.receiveShadow = true; body.add(shell);
 
   // everything that is not paint: one mesh
   const t = new Shape(), at = (z, v) => bodyPoint(KEYS, z, v);
-  t.box(1.5, 0.05, 4.0, 0, 0.16, 0); t.box(1.7, 0.28, 0.06, 0, 0.36, 2.10);
+  t.look('#08090a', { rough: 0.95 }); t.box(1.2, 0.05, 4.0, 0, 0.16, 0); t.box(1.24, 0.28, 0.06, 0, 0.38, 2.08);
   // louvers between the buttresses
   const L0 = [0.40, 1.092, 0.50], L1 = [1.50, 0.862, 0.585]; const lv = (k) => L0.map((a, i) => a + (L1[i] - a) * k); const tilt = Math.atan2(L0[1] - L1[1], L1[0] - L0[0]);
   t.look('#050607', { rough: 0.6 }); t.mesh([[-L0[2], L0[1] - 0.02, L0[0]], [L0[2], L0[1] - 0.02, L0[0]], [L1[2], L1[1] - 0.005, L1[0]], [-L1[2], L1[1] - 0.005, L1[0]]], [[0, 2, 1], [0, 3, 2]]);
@@ -63,8 +64,7 @@ export function createHeroModel({ shape, envIntensity = 0.95 }) {
   // exhausts: two pairs beside the plate
   for (const x of [-0.475, -0.315, 0.315, 0.475]) { t.look('#d4d8da', { rough: 0.16, metal: 1 }); t.lathe([[0.058, -0.06], [0.072, -0.05], [0.075, 0.05], [0.07, 0.062], [0.058, 0.055], [0.054, -0.06]], 22, x, 0.475, 2.215, Math.PI / 2, 0, 0); t.look('#030303', { rough: 1 }); t.add(new THREE.CircleGeometry(0.057, 18), x, 0.475, 2.20); }
   // diffuser
-  t.look('#0c0d0f', { rough: 0.5 }); t.mesh([[-0.86, 0.37, 2.20], [0.86, 0.37, 2.20], [0.80, 0.335, 2.23], [-0.80, 0.335, 2.23], [-0.74, 0.17, 1.72], [0.74, 0.17, 1.72]], [[0, 2, 1], [0, 3, 2], [3, 5, 2], [3, 4, 5]]); for (const x of [-0.6, -0.4, -0.2, 0.2, 0.4, 0.6]) t.mesh([[x - 0.008, 0.37, 2.235], [x - 0.008, 0.20, 2.19], [x - 0.008, 0.13, 1.8], [x - 0.008, 0.3, 1.8], [x + 0.008, 0.37, 2.235], [x + 0.008, 0.20, 2.19], [x + 0.008, 0.13, 1.8], [x + 0.008, 0.3, 1.8]], [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1]]);
-  for (const k of [-1, 1]) t.mesh([[k * 0.86, 0.37, 2.2], [k * 0.94, 0.42, 2.06], [k * 0.95, 0.22, 1.9], [k * 0.80, 0.2, 2.05]], k > 0 ? [[0, 2, 1], [0, 3, 2]] : [[0, 1, 2], [0, 2, 3]]);
+  t.look('#0c0d0f', { rough: 0.5 }); t.mesh([[-0.68, 0.40, 2.20], [0.68, 0.40, 2.20], [0.62, 0.335, 2.23], [-0.62, 0.335, 2.23], [-0.58, 0.17, 1.72], [0.58, 0.17, 1.72]], [[0, 2, 1], [0, 3, 2], [3, 5, 2], [3, 4, 5]]); for (const x of [-0.56, -0.38, -0.19, 0.19, 0.38, 0.56]) t.mesh([[x - 0.008, 0.37, 2.235], [x - 0.008, 0.20, 2.19], [x - 0.008, 0.13, 1.8], [x - 0.008, 0.3, 1.8], [x + 0.008, 0.37, 2.235], [x + 0.008, 0.20, 2.19], [x + 0.008, 0.13, 1.8], [x + 0.008, 0.3, 1.8]], [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1]]);
   t.box(1.75, 0.025, 0.30, 0, 0.145, -2.05); t.look('#e9eef2', { rough: 0.1, metal: 0.2 }); for (const k of [-1, 1]) t.box(0.26, 0.018, 0.02, k * 0.62, 0.47, -2.13, 0, k * -0.35, 0); t.look('#c9ccce', { rough: 0.2, metal: 0.9 }); t.cyl(0.035, 0.035, 0.008, -0.84, 0.80, 1.05, 14, 0, 0, 1.2);
   for (let i = 0; i < t.p.length; i += 3) t.p[i + 2] = bend(t.p[i], t.p[i + 2]); // follow the plan curve of the body
   t.look('#090a0b', { rough: 0.95 }); for (const z of [HERO.front, HERO.rear]) for (const k of [-1, 1]) t.cyl(HERO.r + 0.04, HERO.r + 0.04, 0.2, k * 0.80, HERO.r - 0.005, z, 22, 0, 0, Math.PI / 2);

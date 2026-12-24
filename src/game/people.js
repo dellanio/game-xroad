@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CURB, WATER_Y, clamp, damp, loopDelta } from '../config.js';
-import { Shape } from '../core/geo.js';
+import { NEAR_FADE, Shape } from '../core/geo.js';
 import { heightAt, promenadeX } from '../world/terrain.js';
 
 // People of the town: two bodies (two draws), limbs moved in the vertex shader. Bones: 0 trunk, 1 head, 2/3 left arm, 4/5 right arm, 6/7 left leg, 8/9 right leg.
@@ -12,9 +12,9 @@ function personGeometry(woman) {
   if (woman) { trunk(LOW, [[0, 0.80], [0.165, 0.82], [0.185, 0.92], [0.15, 1.02]]); trunk(TOP, [[0.148, 1.02], [0.125, 1.12], [0.16, 1.28], [0.15, 1.38], [0.06, 1.46], [0, 1.47]]); part(LOW, 0); s.add(new THREE.CylinderGeometry(0.15, 0.24, 0.30, 10, 1, true).scale(1, 1, 0.75), 0, 0.84, 0); }
   else { trunk(LOW, [[0, 0.80], [0.165, 0.82], [0.17, 0.92], [0.16, 1.0]]); trunk(TOP, [[0.17, 0.96], [0.165, 1.08], [0.205, 1.30], [0.19, 1.40], [0.07, 1.48], [0, 1.49]]); }
   part(SKIN, 1); s.cyl(0.05, 0.048, 0.1, 0, 1.51, 0, 7); s.add(new THREE.SphereGeometry(0.105, 10, 8).scale(0.92, 1.15, 1), 0, 1.64, -0.005); s.box(0.022, 0.035, 0.03, 0, 1.625, -0.11); part(HAIR, 1);
-  if (woman) { s.add(new THREE.SphereGeometry(0.118, 10, 8, 0, 6.3, 0, 1.75).scale(0.95, 1.12, 1), 0, 1.655, 0.018); s.add(new THREE.CapsuleGeometry(0.07, 0.16, 3, 7).scale(1.2, 1, 0.6), 0, 1.53, 0.085); } else s.add(new THREE.SphereGeometry(0.116, 10, 7, 0, 6.3, 0, 1.45).scale(0.95, 1.1, 1.02), 0, 1.665, 0.012);
+  if (woman) { s.add(new THREE.SphereGeometry(0.118, 10, 8, 0, 6.3, 0, 1.75).scale(0.95, 1.12, 1), 0, 1.655, 0.018); s.add(new THREE.CapsuleGeometry(0.07, 0.16, 3, 7).scale(1.2, 1, 0.6), 0, 1.53, 0.085); } else s.add(new THREE.SphereGeometry(0.118, 12, 8, 0, 6.3, 0, 1.62).scale(0.95, 1.12, 1.02).rotateX(0.52), 0, 1.65, 0.014);
   part(SHOE, 1); s.box(0.17, 0.035, 0.02, 0, 1.655, -0.103); // sunglasses
-  for (const [k, u] of [[-1, 2], [1, 4]]) { limb(TOP, u, [k * 0.185 * w, 1.40, 0], [k * 0.215 * w, 1.24, 0], 0.056 * w, 0.050 * w); limb(SKIN, u, [k * 0.21 * w, 1.27, 0], [k * 0.235 * w, 1.12, 0], 0.040 * w, 0.036 * w); limb(SKIN, u + 1, [k * 0.235 * w, 1.13, 0], [k * 0.245 * w, 0.88, -0.02], 0.036 * w, 0.028 * w); part(SKIN, u + 1); s.ball(0.042, k * 0.247 * w, 0.84, -0.025, 6, 5, 1.3); }
+  for (const [k, u] of [[-1, 2], [1, 4]]) { part(TOP, u); s.ball(0.066 * w, k * 0.18 * w, 1.395, 0, 8, 6); limb(TOP, u, [k * 0.18 * w, 1.40, 0], [k * 0.215 * w, 1.24, 0], 0.056 * w, 0.050 * w); limb(SKIN, u, [k * 0.21 * w, 1.27, 0], [k * 0.235 * w, 1.12, 0], 0.040 * w, 0.036 * w); limb(SKIN, u + 1, [k * 0.235 * w, 1.13, 0], [k * 0.245 * w, 0.88, -0.02], 0.036 * w, 0.028 * w); part(SKIN, u + 1); s.ball(0.042, k * 0.247 * w, 0.84, -0.025, 6, 5, 1.3); }
   for (const [k, u] of [[-1, 6], [1, 8]]) { limb(LOW, u, [k * 0.09, 0.88, 0], [k * 0.095, 0.60, 0], 0.088, 0.075 * (woman ? 0.9 : 1.05)); limb(SKIN, u, [k * 0.095, 0.62, 0], [k * 0.097, 0.47, 0], 0.062, 0.050); limb(SKIN, u + 1, [k * 0.097, 0.48, 0], [k * 0.10, 0.08, 0.01], 0.050, 0.034); part(SHOE, u + 1); s.slab(0.09, 0.07, 0.25, 0.025, k * 0.10, 0.04, -0.04); }
   const g = s.build(), c = g.attributes.color, a = new Float32Array(c.count * 2); for (let i = 0; i < c.count; i++) { a[i * 2] = c.getX(i); a[i * 2 + 1] = c.getY(i); } g.setAttribute('aPart', new THREE.BufferAttribute(a, 2)); g.deleteAttribute('color'); g.deleteAttribute('aMat'); g.deleteAttribute('uv'); return g;
 }
@@ -35,10 +35,10 @@ export class PedestrianAI {
     this.field = field; this.events = events; this.r = random; this.people = []; this.meshes = []; this.onCrosswalk = new Map(); this.tick = 0;
     for (const woman of [false, true]) {
       const g = personGeometry(woman), n = N / 2, at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }; g.setAttribute('iMove', at(4)); g.setAttribute('iTop', at(3)); g.setAttribute('iLow', at(3)); g.setAttribute('iSkin', at(3)); g.setAttribute('iHair', at(3));
-      const m = new THREE.MeshStandardMaterial({ roughness: 0.8 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BONES} attribute vec3 iHair; varying vec3 vTint; varying float vZone;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal; vec3 bent = position; bone(bent, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bent; vZone = aPart.x; vTint = vZone < .5 ? iSkin : vZone < 1.5 ? iTop : vZone < 2.5 ? iLow : vZone < 3.5 ? iHair : vec3(.05, .05, .055);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vZone;').replace('#include <color_fragment>', 'diffuseColor.rgb = vTint;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vZone < .5 ? .55 : vZone > 3.5 ? .3 : .85;'); }; m.customProgramCacheKey = () => 'people';
+      const m = new THREE.MeshStandardMaterial({ roughness: 0.8 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BONES} attribute vec3 iHair; varying vec3 vTint; varying float vZone;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal; vec3 bent = position; bone(bent, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = bent; vZone = aPart.x; vTint = vZone < .5 ? iSkin : vZone < 1.5 ? iTop : vZone < 2.5 ? iLow : vZone < 3.5 ? iHair : vec3(.05, .05, .055);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vZone;').replace('#include <color_fragment>', `${NEAR_FADE} diffuseColor.rgb = vTint;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vZone < .5 ? .55 : vZone > 3.5 ? .3 : .85;'); }; m.customProgramCacheKey = () => 'people';
       const d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BONES}`).replace('#include <begin_vertex>', 'vec3 transformed = position, qn = normal; bone(transformed, qn);'); }; d.customProgramCacheKey = () => 'people-depth';
       const mesh = new THREE.InstancedMesh(g, m, n); mesh.customDepthMaterial = d; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.name = 'people'; scene.add(mesh); this.meshes.push(mesh);
-      for (let i = 0; i < n; i++) this.people.push({ mesh, i, woman, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), yaw: 0, phase: this.r() * 6, stride: 0, arms: 0, sit: 0, state: 'walk', t: 0, size: woman ? 0.94 + this.r() * 0.08 : 0.99 + this.r() * 0.1 });
+      for (let i = 0; i < n; i++) this.people.push({ mesh, i, woman, tint: new Float32Array(12), p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), yaw: 0, phase: this.r() * 6, stride: 0, arms: 0, sit: 0, state: 'walk', t: 0, size: woman ? 0.94 + this.r() * 0.08 : 0.99 + this.r() * 0.1 });
     }
   }
   reset(z) { for (const p of this.people) this.enter(p, z + (this.r() - 0.5) * 2 * REACH); }
@@ -49,9 +49,9 @@ export class PedestrianAI {
     if (k < 0.20) { x = -13.2 + r() * 2; p.home = 'walk'; } else if (k < 0.27) { x = -21 - r() * 3; p.home = 'walk'; } else if (k < 0.38) { x = 10.9 + r() * 1.5; p.home = 'walk'; }
     else if (k < 0.46) { p.home = 'cross'; z = Math.round((z - 60) / 120) * 120 + 60 + (r() - 0.5) * 2.6; x = (r() < 0.5 ? -1 : 1) * (10.4 + r() * 1.5); p.along = x < 0 ? 1 : -1; p.wait = r() * 7; }
     else if (k < 0.55) { p.home = 'prom'; p.lane = (r() - 0.5) * 3.2; x = promenadeX(z) + p.lane; } else if (k < 0.62) { p.home = 'stand'; x = 19 + r() * 20; }
-    else if (k < 0.74) { beach = true; p.home = 'lounge'; x = 0; let best = null; const near = 74 + r() * 24; this.field.near(near, z, 9, (it) => { if (it.name === 'lounger' && !it.taken && (!best || r() < 0.3)) best = it; }); if (best) { x = best.x; z = z + loopDelta(best.z, z); p.bed = best; best.taken = true; p.sit = 1; p.stride = 0; p.yaw = best.ry; p.lift = -0.46; } else { p.home = 'stand'; x = near; } }
+    else if (k < 0.74) { beach = true; p.home = 'lounge'; x = 0; let best = null; const near = 74 + r() * 24; this.field.near(near, z, 9, (it) => { if (it.name === 'lounger' && !it.taken && (!best || r() < 0.3)) best = it; }); if (best) { x = best.x; z = z + loopDelta(best.z, z); p.bed = best; best.taken = true; p.sit = 1; p.stride = 0; p.yaw = best.ry; p.lift = -0.41; } else { p.home = 'stand'; x = near; } }
     else if (k < 0.86) { beach = true; p.home = 'shore'; x = 108 + r() * 8.5; p.lane = x; } else if (k < 0.93) { beach = true; p.home = 'wade'; x = 119 + r() * 12; p.stride = 0.2; p.pace = 0.35; } else { beach = true; p.home = 'stand'; x = 60 + r() * 45; }
-    if (p.home === 'stand') { p.stride = 0; p.yaw = r() * 6.28; } p.p.set(x, heightAt(x, z), z); p.homeX = x; const M = p.mesh.geometry.attributes, skin = SKINS[Math.floor(r() * SKINS.length)]; const put = (a, c) => { _c.set(c).toArray(a.array, p.i * 3); a.needsUpdate = true; }; put(M.iSkin, skin); put(M.iHair, HAIRS[Math.floor(r() * HAIRS.length)]); put(M.iTop, beach && (!p.woman || r() < 0.2) && r() < 0.8 ? skin : TOPS[Math.floor(r() * TOPS.length)]); put(M.iLow, LOWS[Math.floor(r() * LOWS.length)]);
+    if (p.home === 'stand') { p.stride = 0; p.yaw = r() * 6.28; } p.p.set(x, heightAt(x, z), z); p.homeX = x; const skin = SKINS[Math.floor(r() * SKINS.length)]; const put = (k, c) => _c.set(c).toArray(p.tint, k * 3); put(0, skin); put(1, HAIRS[Math.floor(r() * HAIRS.length)]); put(2, beach && (!p.woman || r() < 0.2) && r() < 0.8 ? skin : TOPS[Math.floor(r() * TOPS.length)]); put(3, LOWS[Math.floor(r() * LOWS.length)]);
   }
   leaveBed(p) { if (p.bed) { p.bed.taken = false; p.bed = null; } p.sit = 0; p.lift = 0; }
 
@@ -83,8 +83,12 @@ export class PedestrianAI {
   }
   busy(z) { return this.onCrosswalk.has(Math.round((z - 60) / 120)); }
   moveZ(d) { for (const p of this.people) p.p.z += d; }
-  draw() {
-    for (const p of this.people) { const a = p.mesh.geometry.attributes.iMove.array, i = p.i * 4; a[i] = p.phase; a[i + 1] = p.stride; a[i + 2] = p.arms; a[i + 3] = p.sit; const flat = p.state === 'fly'; if (flat) { _p.set(0, -0.95, 0).applyQuaternion(p.q).add(p.p); if (p.rest > 1.3) _p.lerp(p.p, clamp((p.rest - 1.3) / 0.5, 0, 1)); } else _p.set(p.p.x, p.p.y + p.lift, p.p.z); p.mesh.setMatrixAt(p.i, _m.compose(_p, p.q, _s.setScalar(p.size))); }
-    for (const m of this.meshes) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iMove.needsUpdate = true; }
+  draw(view) {
+    for (const m of this.meshes) m.count = 0;
+    for (const p of this.people) {
+      if (!view.sees(p.p.x, p.p.z, 5)) continue; const { mesh } = p, G = mesh.geometry.attributes, n = mesh.count++; G.iMove.setXYZW(n, p.phase, p.stride, p.arms, p.sit); ['iSkin', 'iHair', 'iTop', 'iLow'].forEach((k, i) => G[k].setXYZ(n, p.tint[i * 3], p.tint[i * 3 + 1], p.tint[i * 3 + 2]));
+      if (p.state === 'fly') { _p.set(0, -0.95, 0).applyQuaternion(p.q).add(p.p); if (p.rest > 1.3) _p.lerp(p.p, clamp((p.rest - 1.3) / 0.5, 0, 1)); } else _p.set(p.p.x, p.p.y + p.lift, p.p.z); mesh.setMatrixAt(n, _m.compose(_p, p.q, _s.setScalar(p.size)));
+    }
+    for (const m of this.meshes) { m.instanceMatrix.needsUpdate = true; for (const k of ['iMove', 'iSkin', 'iHair', 'iTop', 'iLow']) m.geometry.attributes[k].needsUpdate = true; }
   }
 }

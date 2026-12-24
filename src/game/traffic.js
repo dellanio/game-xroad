@@ -7,7 +7,7 @@ import { G, RAPIER, groups } from './physics.js';
 
 export const COUNTS = { taxi: 7, sedan: 13, suv: 9, van: 7, pickup: 7, convertible: 10, golf: 4, bus: 2, flatbed: 5 }; // 64
 const PARKED = { taxi: 1, sedan: 5, suv: 4, van: 2, pickup: 2, convertible: 4 };
-const RANGE = 300, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
+const RANGE = 300, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Cars follow their lane, keep their distance, change lane before roadwork, stop for people on the crosswalk. They are moved by
@@ -15,15 +15,15 @@ const RANGE = 300, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new
  */
 export class TrafficAI {
   constructor({ physics, fleet, field, pool, events, random }) {
-    this.world = physics.world; this.fleet = fleet; this.field = field; this.pool = pool; this.events = events; this.r = random; this.cars = []; this.byCollider = new Map(); this.tick = 0; let w = 0;
+    this.world = physics.world; this.fleet = fleet; this.field = field; this.pool = pool; this.events = events; this.r = random; this.cars = []; this.byCollider = new Map(); this.tick = 0;
     for (const [name, n] of Object.entries(COUNTS)) for (let i = 0; i < n; i++) {
       const f = FLEET[name], body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -80, 0).setLinearDamping(0.15).setAngularDamping(0.5)), mask = groups(G.CAR, G.WORLD | G.HERO | G.CAR | G.LOOSE | G.RAY), add = (d) => this.world.createCollider(d.setCollisionGroups(mask).setFriction(0.42).setRestitution(0.18), body);
       const parts = [add(RAPIER.ColliderDesc.cuboid(f.half[0], f.half[1] * 0.62, f.half[2]).setTranslation(0, f.cy - f.half[1] * 0.38, f.cz ?? 0).setMass(f.mass * 0.75)), add(RAPIER.ColliderDesc.cuboid(f.half[0] * 0.78, f.half[1] * 0.38, f.half[2] * (name === 'bus' || name === 'van' || name === 'flatbed' ? 0.95 : 0.48)).setTranslation(0, f.cy + f.half[1] * 0.6, (f.cz ?? 0) + (name === 'pickup' ? -0.1 : 0.1)).setMass(f.mass * 0.25))];
-      if (name === 'flatbed') { // the bed carries wheels only; its rails stop a car that comes from the side
-        const { z0, y0, z1, y1, half } = RAMP; const pts = []; for (const x of [-half, half]) for (const [y, z] of [[y0, z0], [y0 - 0.1, z0], [y1, z1], [y0 - 0.1, z1]]) pts.push(x, y, z); this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setCollisionGroups(groups(G.RAMP, G.RAY)).setMass(10), body); const a = Math.atan2(y1 - y0, z0 - z1), l = Math.hypot(z0 - z1, y1 - y0); for (const k of [-1, 1]) parts.push(add(RAPIER.ColliderDesc.cuboid(0.05, 0.10, l / 2).setTranslation(k * (half + 0.03), (y0 + y1) / 2 - 0.12, (z0 + z1) / 2).setRotation(_q.setFromAxisAngle(_p.set(1, 0, 0), a)).setMass(20)), add(RAPIER.ColliderDesc.cuboid(0.05, 0.25, 2.4).setTranslation(k * 1.05, 0.75, 0.4).setMass(20)));
+      if (name === 'flatbed') { // the bed carries the hero car; its rails stop a car that comes from the side
+        const { z0, y0, z1, y1, half } = RAMP; const pts = []; for (const x of [-half, half]) for (const [y, z] of [[y0, z0], [y0 - 0.1, z0], [y1, z1], [y0 - 0.1, z1]]) pts.push(x, y, z); this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setCollisionGroups(groups(G.RAMP, G.RAY | G.HERO)).setFriction(0.1).setMass(10), body); const a = Math.atan2(y1 - y0, z0 - z1), l = Math.hypot(z0 - z1, y1 - y0); for (const k of [-1, 1]) parts.push(add(RAPIER.ColliderDesc.cuboid(0.05, 0.10, l / 2).setTranslation(k * (half + 0.03), (y0 + y1) / 2 - 0.12, (z0 + z1) / 2).setRotation(_q.setFromAxisAngle(_p.set(1, 0, 0), a)).setMass(20)), add(RAPIER.ColliderDesc.cuboid(0.05, 0.16, 2.2).setTranslation(k * 1.05, 0.5, 0.1).setMass(20)));
       }
-      const car = { name, f, slot: i, wheel: w, body, parked: i < (PARKED[name] ?? 0), state: 'drive', side: 1, lane: 0, x: 0, z: 0, v: 0, v0: 10, yaw: 0, spin: 0, wait: 0, honk: 0, free: 0, hurt: 0, smoke: 0, sway: 0, p0: new THREE.Vector3(), p1: new THREE.Vector3(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion() }; w += 4; for (const c of parts) this.byCollider.set(c.handle, car); this.cars.push(car);
-      _c.set(f.colors[i % f.colors.length]); fleet.bodies[name].setColorAt(i, _c);
+      const car = { name, f, body, parked: i < (PARKED[name] ?? 0), state: 'drive', side: 1, lane: 0, x: 0, z: 0, v: 0, v0: 10, yaw: 0, spin: 0, wait: 0, honk: 0, free: 0, hurt: 0, smoke: 0, sway: 0, p0: new THREE.Vector3(), p1: new THREE.Vector3(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion() }; for (const c of parts) this.byCollider.set(c.handle, car); this.cars.push(car);
+      car.color = new THREE.Color(f.colors[i % f.colors.length]);
     }
     this.moving = this.cars.filter((c) => !c.parked);
   }
@@ -69,6 +69,7 @@ export class TrafficAI {
 
   /** A real hit, with the force Rapier measured. Adds the lift and spin that make a crash worth watching. */
   crash(c, hero, force) {
+    if (c.name === 'flatbed' && c.state !== 'loose' && hero.now.p.y > c.p1.y + 0.9 && Math.abs(hero.now.p.x - c.x) < 1.5) return false; // on the bed
     if (c.state !== 'loose') this.loosen(c); const now = performance.now(); if (now - c.hurt < 450) return false; c.hurt = now; const v = hero.velocity, rel = Math.hypot(v.x, v.z + c.v * c.side), k = clamp(rel / 30, 0, 1.4); if (rel < 2.5) return false; const m = c.f.mass, heavy = m > 2500 ? 0.35 : 1;
     c.body.applyImpulse({ x: v.x * m * 0.16 * heavy + (c.x - hero.now.p.x) * m * k * 0.9 * heavy, y: m * k * 4.6 * heavy, z: v.z * m * 0.20 * heavy }, true); c.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * m * k * 2.2 * heavy, y: (Math.random() - 0.5) * m * k * 5 * heavy, z: (Math.random() - 0.5) * m * k * 3.2 * heavy }, true); c.smoke = 7; this.events.crash?.(c, rel, force); return true;
   }
@@ -82,11 +83,12 @@ export class TrafficAI {
   after() { for (const c of this.cars) if (c.state === 'loose') { c.p1.copy(c.body.translation()); c.q1.copy(c.body.rotation()); } }
   moveZ(d) { for (const c of this.cars) { c.z += d; c.p0.z += d; c.p1.z += d; const t = c.body.translation(); c.body.setTranslation({ x: t.x, y: t.y, z: t.z + d }, true); } }
 
-  draw(alpha) {
-    const W = this.fleet.wheels; for (const c of this.cars) {
-      _p.lerpVectors(c.p0, c.p1, alpha); _q.slerpQuaternions(c.q0, c.q1, alpha); _m.compose(_p, _q, _s); this.fleet.bodies[c.name].setMatrixAt(c.slot, _m); const f = c.f; let k = 0;
-      for (const z of f.wheels) for (const s of [-1, 1]) { _m2.makeRotationX(s < 0 ? c.spin : -c.spin); const e = _m2.elements, w = c.name === 'bus' || c.name === 'flatbed' ? 0.48 : 0.36; if (s < 0) { for (const j of [0, 4, 8]) { e[j] *= -1; e[j + 2] *= -1; } } for (let j = 0; j < 3; j++) { e[j] *= w; e[4 + j] *= f.r; e[8 + j] *= f.r; } e[12] = s * f.track; e[13] = f.r; e[14] = z; _m2.premultiply(_m); W.setMatrixAt(c.wheel + k++, _m2); }
+  draw(alpha, view) {
+    const W = this.fleet.wheels, B = this.fleet.bodies; let wheel = 0; for (const n in B) B[n].count = 0; for (const c of this.cars) {
+      if (c.p1.y < -20 || !view.sees(c.p1.x, c.p1.z, 14)) continue; const mesh = B[c.name];
+      _p.lerpVectors(c.p0, c.p1, alpha); _q.slerpQuaternions(c.q0, c.q1, alpha); _m.compose(_p, _q, _s); mesh.setMatrixAt(mesh.count, _m); mesh.setColorAt(mesh.count++, c.color); const f = c.f;
+      for (const z of f.wheels) for (const s of [-1, 1]) { _m2.makeRotationX(s < 0 ? c.spin : -c.spin); const e = _m2.elements, w = c.name === 'bus' || c.name === 'flatbed' ? 0.48 : 0.36; if (s < 0) { for (const j of [0, 4, 8]) { e[j] *= -1; e[j + 2] *= -1; } } for (let j = 0; j < 3; j++) { e[j] *= w; e[4 + j] *= f.r; e[8 + j] *= f.r; } e[12] = s * f.track; e[13] = f.r; e[14] = z; _m2.premultiply(_m); W.setMatrixAt(wheel++, _m2); }
     }
-    for (const n in this.fleet.bodies) this.fleet.bodies[n].instanceMatrix.needsUpdate = true; W.instanceMatrix.needsUpdate = true;
+    W.count = wheel; for (const n in B) B[n].instanceMatrix.needsUpdate = B[n].instanceColor.needsUpdate = true; W.instanceMatrix.needsUpdate = true;
   }
 }

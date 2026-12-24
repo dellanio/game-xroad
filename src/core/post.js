@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smooth } from '../config.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -31,16 +32,17 @@ export function createPost(renderer, scene, camera) {
   { tDepth: { value: main.depthTexture }, uNF, uTan: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uFocal: { value: 1 } });
   const blurAo = quadOf(/* glsl */`varying vec2 vUv; ${DEPTH} uniform sampler2D tA; uniform vec2 uD; void main(){ float z = linear(texture2D(tDepth, vUv).x), s = 0., w = 0.; for (int i = -3; i <= 3; i++) { vec2 u = vUv + uD * float(i); float zz = linear(texture2D(tDepth, u).x), k = max(0., 1. - abs(zz - z) / (.25 + z * .02)) + 1e-4; s += texture2D(tA, u).r * k; w += k; } gl_FragColor = vec4(s / w); }`,
     { tDepth: { value: main.depthTexture }, uNF, tA: { value: null }, uD: { value: new THREE.Vector2() } });
-  const pick = quadOf('varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uCut; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++) c += min(texture2D(tA, vUv + (vec2(i & 1, i >> 1) * 2. - 1.) * uPx).rgb, vec3(12.)) * .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * (uCut > 0. ? smoothstep(uCut, uCut + 1.2, l) : 1.), 1.); }',
+  const pick = quadOf('varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uCut; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 t = texture2D(tA, vUv + (vec2(i & 1, i >> 1) * 2. - 1.) * uPx).rgb; if (!any(isnan(t))) c += clamp(t, 0., 12.) * .25; } float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * (uCut > 0. ? smoothstep(uCut, uCut + 1.2, l) : 1.), 1.); }',
     { tA: { value: null }, uPx: { value: new THREE.Vector2() }, uCut: { value: 0 } });
   const soft = quadOf('varying vec2 vUv; uniform sampler2D tA; uniform vec2 uD; void main(){ vec3 c = texture2D(tA, vUv).rgb * .227; c += (texture2D(tA, vUv + uD * 1.385).rgb + texture2D(tA, vUv - uD * 1.385).rgb) * .316; c += (texture2D(tA, vUv + uD * 3.23).rgb + texture2D(tA, vUv - uD * 3.23).rgb) * .0703; gl_FragColor = vec4(c, 1.); }',
     { tA: { value: null }, uD: { value: new THREE.Vector2() } });
 
   const last = quadOf(/* glsl */`varying vec2 vUv; uniform sampler2D tScene, tAo, tG0, tG1, tG2; ${DEPTH} uniform mat4 uInv, uPrev; uniform float uShutter, uSpeed, uAo, uGlow, uAspect; uniform int uN;
-    void main(){ float d = texture2D(tDepth, vUv).x; vec4 c0 = texture2D(tScene, vUv); vec4 w = uInv * vec4(vUv * 2. - 1., d * 2. - 1., 1.); vec4 q = uPrev * vec4(w.xyz / w.w, 1.); vec2 vel = (vUv - (q.xy / q.w * .5 + .5)) * uShutter;
+    vec4 tap(vec2 u){ vec4 s = texture2D(tScene, u); return any(isnan(s)) ? vec4(0.) : s; } // one bad pixel must not grow into a black block
+    void main(){ float d = texture2D(tDepth, vUv).x; vec4 c0 = tap(vUv); vec4 w = uInv * vec4(vUv * 2. - 1., d * 2. - 1., 1.); vec4 q = uPrev * vec4(w.xyz / w.w, 1.); vec2 vel = (vUv - (q.xy / q.w * .5 + .5)) * uShutter;
       vec2 away = (vUv - vec2(.5, .47)) * vec2(1., .9); vel += away * uSpeed * smoothstep(.12, .75, length(away * vec2(uAspect * .62, 1.))); // tunnel feel at the edges
-      float m = length(vel); vel *= min(1., .055 / max(m, 1e-5)); vel *= c0.a;
-      vec3 col = c0.rgb; float n = 1.; if (uN > 0 && length(vel) > .0006) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; for (int i = 0; i < uN; i++) { float t = (float(i) + .5 + j) / float(uN) - .5; vec4 s = texture2D(tScene, vUv + vel * t * 2.); col += s.rgb * s.a; n += s.a; } col /= n; }
+      float m = length(vel); vel *= min(1., .040 / max(m, 1e-5)); vel *= c0.a;
+      vec3 col = c0.rgb; float n = 1.; if (uN > 0 && length(vel) > .0006) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; for (int i = 0; i < uN; i++) { float t = (float(i) + .5 + j) / float(uN) - .5; vec4 s = tap(vUv + vel * t * 2.); col += s.rgb * s.a; n += s.a; } col /= n; }
       float a = mix(1., texture2D(tAo, vUv).r, uAo); float lum = dot(col, vec3(.2126, .7152, .0722)); col *= mix(vec3(1.), pow(vec3(a), vec3(1.0, .96, .90)), smoothstep(3., .6, lum));
       col += (texture2D(tG0, vUv).rgb * .5 + texture2D(tG1, vUv).rgb * .3 + texture2D(tG2, vUv).rgb * .2) * uGlow;
       vec2 e = vUv - .5; col *= 1. - dot(e, e) * .30;
@@ -77,7 +79,7 @@ export function createPost(renderer, scene, camera) {
     });
     u.uGlow.value = quality.bloom ? 0.32 : 0; u.uN.value = quality.blur;
     // a 1/110 s exposure, whatever the refresh rate
-    u.uShutter.value = dt > 0 ? Math.min(0.0091 / dt, 1.4) : 0; u.uSpeed.value = speed;
+    u.uShutter.value = dt > 0 ? Math.min(0.0091 / dt, 1.4) : 0; u.uSpeed.value = 0.05 * smooth(16, 48, speed);
     run(last, null); prev.copy(now);
   }
   void gl;

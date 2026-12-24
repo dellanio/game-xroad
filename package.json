@@ -9,7 +9,9 @@
     "build:single": "vite build --mode single",
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.mjs\"",
-    "measure": "node tools/measure/run.mjs --dir dist --out measure.json"
+    "measure": "node tools/measure/run.mjs --dir dist --out measure.json",
+    "check": "node tools/shot.mjs .shots tests/play.browser.mjs 320x180",
+    "soak": "node tools/shot.mjs .shots tools/soak.mjs 320x180"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -41,23 +41,22 @@ export class PropField {
     }
   }
 
-  /** Copies the standing objects around the camera into the meshes. */
-  rebuild(eye, back) {
-    this.dirty = false; this.eyeZ = eye; this.back = back;
+  /** Copies the standing objects in view into the meshes. */
+  rebuild(view) {
+    this.dirty = false; this.eyeZ = view.z; this.eyeX = view.x; this.angle = view.angle; const eye = view.z;
     for (const n of this.names) {
-      const s = this.sets[n], far = s.type.far, A = s.meshes[0].instanceMatrix.array, C = s.meshes[0].instanceColor.array; let k = 0;
+      const s = this.sets[n], far = s.type.far, A = s.meshes[0].instanceMatrix.array, C = s.meshes[0].instanceColor.array, room = 14 + (s.type.long ?? 0) + (s.type.posts ?? 0); let k = 0;
       for (let c = 0; c < CHUNKS; c++) {
-        const d = loopDelta(c * CHUNK + CHUNK / 2, eye), ahead = -d * back; if (Math.abs(d) > far + CHUNK / 2 || ahead < -95) continue; const shift = eye + d - CHUNK / 2 - c * CHUNK;
-        for (let i = s.start[c]; i < s.start[c + 1] && k < s.cap - 60; i++) { const it = s.list[i]; if (!it.alive) continue; A.set(it.m, k * 16); A[k * 16 + 14] += shift; C[k * 3] = s.colors[i * 3]; C[k * 3 + 1] = s.colors[i * 3 + 1]; C[k * 3 + 2] = s.colors[i * 3 + 2]; k++; }
+        const d = loopDelta(c * CHUNK + CHUNK / 2, eye); if (Math.abs(d) > far + CHUNK / 2) continue; const shift = eye + d - CHUNK / 2 - c * CHUNK;
+        for (let i = s.start[c]; i < s.start[c + 1] && k < s.cap - 60; i++) { const it = s.list[i]; if (!it.alive || !view.sees(it.x, it.z + shift, room)) continue; A.set(it.m, k * 16); A[k * 16 + 14] += shift; C[k * 3] = s.colors[i * 3]; C[k * 3 + 1] = s.colors[i * 3 + 1]; C[k * 3 + 2] = s.colors[i * 3 + 2]; k++; }
       }
       s.count = k; s.fresh = true;
     }
   }
 
   /** Appends the loose objects. Called every frame, after the bodies moved. */
-  update(eye, heading) {
-    const back = heading; // -1..1: how much the camera looks north
-    if (this.dirty || Math.abs(eye - this.eyeZ) > 14 || Math.abs(back - this.back) > 0.35) this.rebuild(eye, Math.abs(back) < 0.3 ? 0.001 : Math.sign(back));
+  update(view) {
+    const turn = Math.abs(Math.atan2(Math.sin(view.angle - this.angle), Math.cos(view.angle - this.angle))); if (this.dirty || turn > 0.12 || Math.hypot(view.x - this.eyeX, view.z - this.eyeZ) > 8) this.rebuild(view);
     for (const n of this.names) {
       const s = this.sets[n]; let k = s.count; const [first, ...rest] = s.meshes, A = first.instanceMatrix.array, C = first.instanceColor.array, had = s.last ?? 0;
       for (const o of s.loose) { if (k >= s.cap) break; o.matrix.toArray(A, k * 16); C[k * 3] = o.color.r; C[k * 3 + 1] = o.color.g; C[k * 3 + 2] = o.color.b; k++; }

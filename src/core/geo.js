@@ -31,9 +31,9 @@ export class Shape {
 
   box(w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { return this.add(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz); }
   /** Box with chamfered long edges: catches the light instead of looking cut out of paper. */
-  slab(w, h, d, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  slab(w, h, d, r, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, soft = 3) {
     const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; s.moveTo(-a, -h / 2); s.lineTo(a, -h / 2); s.absarc(a, -b, r, -Math.PI / 2, 0); s.lineTo(w / 2, b); s.absarc(a, b, r, 0, Math.PI / 2); s.lineTo(-a, h / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.lineTo(-w / 2, -b); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5);
-    return this.add(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -d / 2), x, y, z, rx, ry, rz);
+    return this.add(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: soft }).translate(0, 0, -d / 2), x, y, z, rx, ry, rz);
   }
   cyl(r0, r1, h, x = 0, y = 0, z = 0, seg = 10, rx = 0, ry = 0, rz = 0, open = false) { return this.add(new THREE.CylinderGeometry(r1, r0, h, seg, 1, open), x, y, z, rx, ry, rz); }
   ball(r, x = 0, y = 0, z = 0, w = 10, h = 8, sy = 1) { return this.add(new THREE.SphereGeometry(r, w, h).scale(1, sy, 1), x, y, z); }
@@ -58,8 +58,11 @@ export class Shape {
   }
 }
 
+/** GLSL for the start of a fragment shader's colour: what is about to touch the lens dissolves instead of filling the screen. */
+export const NEAR_FADE = 'if (vViewPosition.z < 3.2 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(1., 3.2, vViewPosition.z)) discard;';
+
 /** One material for everything built with Shape. Wear and grain come from the object's own position, so nothing is flat plastic. */
-export function shapeMaterial({ time, grain, side = THREE.FrontSide, map = null, alphaTest = 0, ...rest }) {
+export function shapeMaterial({ time, grain, side = THREE.FrontSide, map = null, alphaTest = 0, fade = false, ...rest }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side, map, alphaTest, ...rest });
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = time; s.uniforms.tGrain = { value: grain };
@@ -75,10 +78,11 @@ export function shapeMaterial({ time, grain, side = THREE.FrontSide, map = null,
           #endif
           float ph = uTime * 6.5 - position.x * 3.2 - position.y * 1.1 + o.x * 1.7 + o.z * .9; transformed += normal * aMat.w * (sin(ph) * .5 + sin(ph * 1.7 + 1.) * .25); transformed.y += aMat.w * .22 * sin(ph * .8); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec3 vOb; uniform sampler2D tGrain;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', `${fade ? NEAR_FADE : ''}
+        #include <color_fragment>
         float gr = texture2D(tGrain, vOb.xz * .55 + vOb.y * .37).r + texture2D(tGrain, vOb.xy * 1.9 + vOb.z).r; diffuseColor.rgb *= mix(1., .52 + .27 * gr, clamp(vMat.y * 1.15, 0., 1.));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMat.y + (gr - 1.75) * .12, .04, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.z;');
   };
-  return m;
+  m.customProgramCacheKey = () => `shape${fade}`; return m;
 }

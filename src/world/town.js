@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CHUNK, CHUNKS, FRONT, L, PARK_E, WATER_Y, fold } from '../config.js';
 import { canvasTexture } from '../core/bake.js';
 import { rng } from '../core/random.js';
+import { NEAR_FADE } from '../core/geo.js';
 import { HUMPS, heightAt, promenadeX, rampDistance } from './terrain.js';
 import { TYPES } from './props.js';
 
@@ -76,7 +77,7 @@ export function createGreens({ scene, time, renderer }) {
     const p = [], n = [], u = [], idx = []; for (let k = 0; k < planes; k++) { const a = (k / planes) * Math.PI, c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, b = p.length / 3; p.push(-c, -0.06, -s, c, -0.06, s, c, h, s, -c, h, -s); for (let q = 0; q < 4; q++) n.push(q === 0 || q === 3 ? -c * 0.7 : c * 0.7, 0.9, q === 0 || q === 3 ? -s * 0.7 : s * 0.7); u.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(idx);
     const m = new THREE.MeshStandardMaterial({ map, roughness: 0.85, side: THREE.DoubleSide, alphaTest: 0.4, alphaToCoverage: true });
-    m.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 o = instanceMatrix[3].xyz; float k = uv.y * uv.y; transformed.x -= k * (.10 + .10 * sin(uTime * 1.7 + o.z * .35 + o.x * .5) + .03 * sin(uTime * 5. + o.z * 2.)); }'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 tx = texture2D(map, vMapUv); vec2 px = fwidth(vMapUv * 512.); tx.a *= 1. + .3 * clamp(log2(max(px.x, px.y)), 0., 4.); diffuseColor *= tx; diffuseColor.rgb *= mix(.55, 1.1, vMapUv.y);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
+    m.onBeforeCompile = (s) => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 o = instanceMatrix[3].xyz; float k = uv.y * uv.y; transformed.x -= k * (.10 + .10 * sin(uTime * 1.7 + o.z * .35 + o.x * .5) + .03 * sin(uTime * 5. + o.z * 2.)); }'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', NEAR_FADE + 'vec4 tx = texture2D(map, vMapUv); vec2 px = fwidth(vMapUv * 512.); tx.a *= 1. + .3 * clamp(log2(max(px.x, px.y)), 0., 4.); diffuseColor *= tx; diffuseColor.rgb *= mix(.55, 1.1, vMapUv.y);').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
     m.customProgramCacheKey = () => 'greens';
     const mesh = new THREE.InstancedMesh(g, m, list.length); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3); scene.add(mesh); sets.push({ mesh, list, far });
   };
