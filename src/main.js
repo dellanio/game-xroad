@@ -17,6 +17,7 @@ import { Hero } from './game/hero.js';
 import { createHud } from './game/hud.js';
 import { createInput } from './game/input.js';
 import { PedestrianAI } from './game/people.js';
+import { loadPeople } from './game/people-model.js';
 import { RAPIER, createPhysics } from './game/physics.js';
 import { COUNTS, TrafficAI } from './game/traffic.js';
 import { createMeasure } from './measure/measure.js';
@@ -56,7 +57,7 @@ async function boot() {
   await step(0.65, 'Starting engines');
   const physics = await createPhysics(hotels.solids), queue = new RAPIER.EventQueue(true), audio = createAudio(), chase = new ChaseCamera(camera), particles = new ParticleSystem({ scene, sun: sunDir }), tracks = new Tracks({ scene });
   const effects = createEffects({ particles, tracks, audio, camera: chase }), model = createHeroModel({ shape, sky: sky.uniforms, parts: await loadHero() }); scene.add(model.root); const hero = new Hero({ physics, model, events: effects.events }); effects.attach(hero);
-  const pool = new DestructiblePool({ physics, field, events: effects.events }), traffic = new TrafficAI({ physics, fleet: createFleet({ scene, time, grain, counts: COUNTS, models: await loadFleet() }), field, pool, events: effects.events, random: rng(31) }), people = new PedestrianAI({ scene, field, events: effects.events, random: rng(77) }), ambient = createAmbient({ scene, material: shared });
+  const folk = await loadPeople(), pool = new DestructiblePool({ physics, field, events: effects.events }), traffic = new TrafficAI({ physics, fleet: createFleet({ scene, time, grain, counts: COUNTS, models: await loadFleet(), people: folk }), field, pool, events: effects.events, random: rng(31) }), people = new PedestrianAI({ scene, field, events: effects.events, random: rng(77), models: folk }), ambient = createAmbient({ scene, material: shared });
   traffic.reset(hero.now.p.z); people.reset(hero.now.p.z); hero.draw(1, 0); chase.snap(hero);
 
   const post = createPost(renderer, scene, camera), measure = createMeasure({ renderer }), panel = createPerfPanel(measure, document.querySelector('#perf'));
