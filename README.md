@@ -1,7 +1,8 @@
 # VELASTRA: Ocean Drive
 
 A 3D arcade driving and destruction game that runs in the browser. One red wedge, a bright noon, and an endless beach town made of
-things that fly when you hit them. Three.js (WebGL 2), GLSL and Rapier; every model, texture and sound is made by code.
+things that fly when you hit them. Three.js (WebGL 2), GLSL and Rapier; every model, texture and sound is made by code: cars and people
+by Blender scripts, the rest while the game loads.
 
 ![Avenue](docs/game/captures/avenue.jpg)
 
@@ -54,6 +55,7 @@ above 21 ms the game lowers its own quality in three steps: resolution first, th
 | --- | --- |
 | Loop, quality levels, endless strip | `src/main.js` |
 | World: terrain, hotels, props, palms, sea, sky | `src/world/` |
+| Cars and people, modelled in Blender | `tools/blender/` |
 | Car: raycast suspension, drift, boost, water | `src/game/hero.js` |
 | Things that break: instanced until hit, then pooled bodies | `src/game/destructibles.js` |
 | Traffic, people | `src/game/traffic.js`, `src/game/people.js` |

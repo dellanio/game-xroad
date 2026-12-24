@@ -19,13 +19,14 @@ What was counted there does not depend on the card:
 
 | Moment | Draws (limit 300) | Triangles per frame, shadows included | Loose bodies (limit 120) | Particles (limit 600) |
 | --- | --- | --- | --- | --- |
-| Avenue at 60 mph | 269 | 6.3 M | 0 | 3 |
-| Beach rows at 80 mph with boost | 261 | 6.2 M | 41 | 308 |
-| Surf at 80 mph | 256 | 5.8 M | 58 | 329 |
-| Hotel arcade | 268 | 6.5 M | 87 | 178 |
+| Avenue at 60 mph | 292 | 7.1 M | 0 | 3 |
+| Beach rows at 80 mph with boost | 263 | 6.3 M | 42 | 311 |
+| Surf at 80 mph | 254 | 5.7 M | 57 | 385 |
+| Hotel arcade | 287 | 7.0 M | 99 | 260 |
 
-Download 5.7 MB of a limit of 25. Physics and rules cost about 1 ms of CPU per step on that machine.
-**The triangle count is the open risk**: it grew by about a quarter when the kerbs were filled with parked cars. To know, run
+Download 7.4 MB of a limit of 25, not compressed by the server. Physics and rules cost about 1 ms of CPU per step on that machine.
+**The triangle count is the open risk**: the cars and people from Blender use two levels of detail to keep it near where it was. The avenue is also close to
+the limit of 300 draws. To know, run
 `npm run build && npm run measure` on the target card (RTX 3060, 1920 x 1080).
 
 ## Real or stand-in

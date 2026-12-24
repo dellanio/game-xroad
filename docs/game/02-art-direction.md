@@ -7,7 +7,7 @@ References: `reference-avenue.jpg`, `reference-beach.jpg`, `reference-jump.jpg`,
 
 | Element | Technique | Cost | Verdict |
 | --- | --- | --- | --- |
-| Hero car (signature) | lofted cross-sections, clearcoat paint, sky reflection | 12 draws | keep |
+| Hero car (signature) | modelled in Blender after the photos, clearcoat paint, sky and street reflection | 12 draws | keep |
 | Clouds (signature) | volumetric clouds baked offline into one panorama, thin cirrus in GLSL | 1 draw, 1 to 2 MB | keep |
 | Hotels (signature) | generated geometry with real window recesses and ledges, one material | 1 draw per 60 m | keep |
 | Palms (signature) | instanced trunks and alpha-to-coverage fronds, wind in the vertex shader | 2 to 4 draws | keep |
@@ -15,7 +15,7 @@ References: `reference-avenue.jpg`, `reference-beach.jpg`, `reference-jump.jpg`,
 | Sea (signature) | GLSL: Gerstner swell, depth colour, sky reflection, foam bands | 1 draw | keep |
 | Planar reflection on the sea | second scene pass | +100 draws | cut: rough water at a low angle shows the sky, not the beach |
 | 6,000 breakable props | one InstancedMesh per type, 120 pooled rigid bodies | 1 draw per type and pass | keep |
-| People | one procedural body per sex, limbs moved in the vertex shader | 2 draws per pass | keep |
+| People | one body per sex modelled in Blender, clothes and poses vary in the shader | 4 draws per pass | keep |
 | Scanned people | Rocketbox crowd needs WebGPU compute or 16 people on WebGL 2 | - | replace: the brief asks for procedural figures and WebGL 2 |
 | Cloth that folds on impact | none that fits | - | cut: rigid umbrellas, waving flags in the vertex shader |
 | Speed blur | camera motion blur from depth, hero car masked | 1 full-screen pass | keep |
@@ -32,7 +32,7 @@ References: `reference-avenue.jpg`, `reference-beach.jpg`, `reference-jump.jpg`,
 `avenue` against reference-avenue, `beach` against reference-beach, `jump` against reference-jump, `splash` against reference-splash.
 
 ## Self-review
-- Weakest point: people. Procedural figures will not reach the reference up close; they are judged at 10 m or more.
+- People hold up from about 3 m; closer than that skin and hair are plain.
 - PCFSoftShadowMap, asked for in the brief, no longer exists in three 0.188; PCFShadowMap with a radius replaces it.
 
 Status: self-approved

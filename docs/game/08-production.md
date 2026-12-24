@@ -8,19 +8,19 @@
 | WASD, arrows, Space, Shift, R, C | Done | plus M for sound and P for the performance panel |
 | Five zones, 1.2 km or more | Done | endless loop of 1,440 m, `src/world/` |
 | Arcades to drive through | Done | pillars break and cost speed |
-| Red wedge car with every listed part | Done | `src/vehicles/hero-model.js` |
+| Red wedge car with every listed part | Done, two exhausts | `tools/blender/hero.py`, `src/vehicles/hero-model.js`. The brief said four exhausts, the photos show two; the owner chose two |
 | Suspension, roll, pitch, air control, drift | Done | `src/game/hero.js`, 14 rules in `tests/` |
 | Asphalt, grass, sand, water behave differently | Done | grip, drag, particles and sound for each |
 | Props: instanced, then pooled bodies, back after about 6 s | Done | 40 kinds, `src/game/destructibles.js` |
 | Walls and boulders shatter, lamps and palms topple | Done | |
 | Kites as things to break | **Cut** | they fly 15 to 37 m up, above the highest jump |
 | Ramp trucks and berms | Done | a rule in `tests/play.browser.mjs` drives over a truck |
-| Traffic: eight kinds, lanes, spacing, wrecks | Done | nine models; wrecks spin, smoke and shed parts |
+| Traffic: eight kinds, lanes, spacing, wrecks | Done | nine models, six of them from Blender; wrecks spin, smoke and shed parts |
 | People flee within about 12 m, tumble, no gore | Done | `src/game/people.js` |
 | Red helicopter, kites | Done | plus boats, a cruise ship and gulls |
 | Sun, hemisphere light, FogExp2, GLSL sky, clouds, ocean | Done | clouds are painted once offline, `tools/clouds/` |
 | Pooled particles: smoke, sand, water, clods, sparks, paper | Done | 600 at most |
-| Spring camera, lens 58° to 78°, speed blur, shake, late fall | Done | `src/game/camera.js`, `src/core/post.js` |
+| Spring camera, lens 58° to 68° (78° made the car smaller than in the photos), speed blur, shake, late fall | Done | `src/game/camera.js`, `src/core/post.js` |
 | Engine, surfaces and hits as synthesized sound | Done, **not heard** | `src/core/audio.js` |
 | Speedometer, fading hint, mute, nothing else | Done | |
 | 60 FPS on a mid-range card | **Unknown** | see below |

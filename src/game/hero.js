@@ -106,7 +106,7 @@ export class Hero {
 
     // in the air: the keys tilt the car and it tries to land on its wheels
     if (!contacts && !afloat) {
-      this.air += dt; T.crossVectors(up, _a.set(0, 1, 0)); this.body.addTorque(T.multiplyScalar(2100 * (this.air < 0.9 ? 0.75 : 2.2)), true); F.copy(right).multiplyScalar((thr > 0 ? -1 : thr < 0 ? 1 : 0) * 1500).addScaledVector(fwd, input.steer * 1500 * (850 / 1500)).addScaledVector(up, -input.steer * 2600); this.body.addTorque(F, true); this.body.addTorque({ x: -ang.x * 2100 * 1.5, y: -ang.y * 2300 * 1.2, z: -ang.z * 1300 * 1.5 }, true);
+      this.air += dt; if (this.air >= 0.05 && this.air - dt < 0.05 && flat > 11) this.events.tookOff?.(flat, this.wheels); T.crossVectors(up, _a.set(0, 1, 0)); this.body.addTorque(T.multiplyScalar(2100 * (this.air < 0.9 ? 0.75 : 2.2)), true); F.copy(right).multiplyScalar((thr > 0 ? -1 : thr < 0 ? 1 : 0) * 1500).addScaledVector(fwd, input.steer * 1500 * (850 / 1500)).addScaledVector(up, -input.steer * 2600); this.body.addTorque(F, true); this.body.addTorque({ x: -ang.x * 2100 * 1.5, y: -ang.y * 2300 * 1.2, z: -ang.z * 1300 * 1.5 }, true);
     } else { if (this.air > 0.35) this.events.landed?.(this.air); this.air = 0; if (contacts && contacts < 4) this.body.addTorque({ x: -ang.x * 900, y: 0, z: -ang.z * 900 }, true); }
     if (ang.length() > 7) this.body.setAngvel(ang.setLength(7), true);
 
@@ -135,9 +135,10 @@ export class Hero {
     const { root, body, wheels, uBrake, uDirt, uWet, fog, under } = this.model; this.view ??= { p: v3(), q: new THREE.Quaternion() }; const p = this.view.p.lerpVectors(this.prev.p, this.now.p, alpha), q = this.view.q.slerpQuaternions(this.prev.q, this.now.q, alpha);
     root.quaternion.copy(q); root.position.copy(p).add(_a.set(0, -COM, 0).applyQuaternion(q)); body.rotation.set(this.lean.x, 0, this.lean.z); body.position.set(-this.lean.z * 0.25, 0, 0);
     this.wheels.forEach((o, i) => { const left = o.x < 0; _q.setFromEuler(_e.set(0, o.steers ? -this.steer : 0, 0)); _m.makeRotationX(left ? o.spin : -o.spin); if (left) _m.premultiply(_m2.makeRotationY(Math.PI)); _m.premultiply(_m2.makeRotationFromQuaternion(_q)); const w = (o.steers ? HERO.widthF : HERO.widthR) / HERO.wheel; _m.multiply(_m2.makeScale(w, 1, 1)).setPosition(o.x, HERO.r + clamp(o.y, -DROOP, 0.12), o.z); wheels.setMatrixAt(i, _m); }); wheels.instanceMatrix.needsUpdate = true;
-    const gap = Math.max(0, p.y - COM - heightAt(p.x, p.z)); under.visible = gap < 1.2 && this.depth < 0.08; under.position.y = 0.025 - gap; under.material.uniforms.uK.value = 1 - gap / 1.2;
+    const gap = Math.max(0, p.y - COM - heightAt(p.x, p.z)); under.visible = gap < 7 && this.depth < 0.08; under.material.uniforms.uK.value = Math.max(1 - gap / 1.2, 0.85 * Math.min(1, gap) * (1 - gap / 7));
+    if (gap < 0.25) { under.position.set(0, 0.025 - gap, 0); under.quaternion.identity(); } else { _e.setFromQuaternion(q, 'YXZ'); _q.setFromUnitVectors(UP, normalAt(p.x, p.z, _a)).multiply(_q3.setFromAxisAngle(UP, _e.y)); _e.order = 'XYZ'; _q3.copy(q).invert(); under.position.set(p.x, heightAt(p.x, p.z) + 0.05, p.z).sub(root.position).applyQuaternion(_q3); under.quaternion.copy(_q3).multiply(_q); } // in the air it lies on the ground below
     uBrake.value = damp(uBrake.value, this.braking ? 1 : 0, 22, dt); fog.material.emissiveIntensity = 0.7 + uBrake.value * 2.2; const dirty = ['sand', 'dune', 'grass'].includes(this.surface) && this.speed > 6; uDirt.value = clamp(uDirt.value + (dirty ? dt * 0.03 : 0) - (this.wet ? dt * 0.8 : 0), 0, 0.85); uWet.value = clamp(uWet.value + (this.wet ? dt * 3 : -dt * 0.12), 0, 1);
   }
   get mph() { return Math.hypot(this.velocity.x, this.velocity.z) * MPH; }
 }
-const _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const UP = new THREE.Vector3(0, 1, 0), _q3 = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();

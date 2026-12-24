@@ -10,7 +10,7 @@ const modelUrl = new URL('../assets/hero.glb', import.meta.url).href; // made by
 export const HERO = { front: -1.29, rear: 1.29, track: 0.850, trackR: 0.862, r: 0.345, widthF: 0.255, widthR: 0.315, wheel: 0.30 };
 
 // what is neither paint nor drawn by the rear shader: colour, roughness, metalness
-const LOOKS = { glass: ['#07090b', 0.05, 0], black: ['#0e0f11', 0.52, 0], dark: ['#040405', 0.95, 0], chrome: ['#d3d8dc', 0.13, 1], gloss: ['#0a0b0d', 0.10, 0], rubber: ['#1b1b1c', 0.90, 0], rim: ['#b9c0c5', 0.24, 0.85], slat: ['#93a1b0', 0.24, 0.85], carbon: ['#1a1b1e', 0.46, 0.1], head: ['#f4f7fa', 0.15, 0], paint: ['#ffffff', 0.4, 0], lamp: ['#ffffff', 0.4, 0, { part: 0 }], grille: ['#ffffff', 0.4, 0, { part: 1 }], plate: ['#ffffff', 0.4, 0, { part: 2 }], letters: ['#ffffff', 0.4, 0, { part: 3 }] };
+const LOOKS = { glass: ['#07090b', 0.05, 0], black: ['#0e0f11', 0.52, 0], dark: ['#040405', 0.95, 0], chrome: ['#d3d8dc', 0.13, 1], gloss: ['#0a0b0d', 0.10, 0], rubber: ['#1b1b1c', 0.90, 0], rim: ['#b9c0c5', 0.24, 0.85], slat: ['#74828f', 0.24, 0.85], carbon: ['#1a1b1e', 0.46, 0.1], head: ['#f4f7fa', 0.15, 0], paint: ['#ffffff', 0.4, 0], lamp: ['#ffffff', 0.4, 0, { part: 0 }], grille: ['#ffffff', 0.4, 0, { part: 1 }], plate: ['#ffffff', 0.4, 0, { part: 2 }], letters: ['#ffffff', 0.4, 0, { part: 3 }] };
 
 /** Loads the model and sorts its triangles by the shader that draws them. */
 export async function loadHero() {
@@ -29,12 +29,12 @@ export function createHeroModel({ shape, parts, sky, envIntensity = 0.62 }) {
   // painted bodywork
   const paint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: envIntensity }); paint.name = 'paint';
   wrap(paint, (p) => {
-    Object.assign(p.uniforms, sky, { uDirt, uWet });
+    Object.assign(p.uniforms, sky, { uDirt, uWet, uBrake });
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOpen; varying vec3 vOb; varying float vOpen;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position; vOpen = aOpen;');
-    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOb; varying float vOpen; uniform float uDirt, uWet; ${NOISE} ${LINE} ${STREET} ${SKY}`)
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOb; varying float vOpen; uniform float uDirt, uWet, uBrake; ${NOISE} ${LINE} ${STREET} ${SKY}`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         float ax = abs(vOb.x), coat = 1., side = smoothstep(.72, .80, ax);
-        float flake = mix(h21(floor(vOb.xz * 900.) + floor(vOb.y * 900.)), .5, smoothstep(.0003, .0009, fwidth(vOb.x) + fwidth(vOb.z))); diffuseColor.rgb = mix(vec3(.24, .0016, .0012), vec3(.42, .0038, .0024), flake) * mix(.22, 1., vOpen);
+        float flake = mix(h21(floor(vOb.xz * 900.) + floor(vOb.y * 900.)), .5, smoothstep(.0003, .0009, fwidth(vOb.x) + fwidth(vOb.z))); diffuseColor.rgb = mix(vec3(.20, .0012, .0010), vec3(.34, .0028, .0020), flake) * mix(.22, 1., vOpen);
         // shut lines: doors, bonnet, engine cover
         float doors = side * step(.262, vOb.y) * step(vOb.y, .80) * max(gap(vOb.z + .72 + (vOb.y - .5) * .12, .0028), gap(vOb.z - .37 - (vOb.y - .5) * .10, .0028)), bonnet = step(vOb.z, -.9) * max(gap(vOb.z + 1.03 + ax * ax * -.10, .0026) * step(ax, .60), gap(ax - .60 - (vOb.z + 1.03) * .16, .0026) * within(vOb.z, -1.98, -1.0)), cover = step(.65, vOb.y) * gap(vOb.z - 2.02 + .16 * pow(ax / .93, 2.7), .0026) * step(ax, .90);
         diffuseColor.rgb *= 1. - .82 * clamp(max(doors, max(bonnet, cover)), 0., 1.); coat *= 1. - .7 * max(doors, bonnet);
@@ -43,9 +43,9 @@ export function createHeroModel({ shape, parts, sky, envIntensity = 0.62 }) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .9, mud), .08, drops);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.;')
       .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(clearcoatNormal + drops * .25 * (vec3(vn(vOb.zy * 60., 999.), vn(vOb.zy * 60. + 9., 999.), 0.) - .5));\n#endif')
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { vec3 up = inverseTransformDirection(reflect(-geometryViewDir, clearcoatNormal), viewMatrix); vec3 above = skyColor(normalize(vec3(up.x, max(up.y, .002), up.z))); float grey = dot(above, vec3(.30, .55, .15)); above = mix(vec3(grey), above, .22) * vec3(1.05, .98, .94) * mix(.55, 1.15, smoothstep(.35, .95, grey)); clearcoatRadiance = mix(clearcoatRadiance, above, smoothstep(-.02, .02, up.y)); } clearcoatRadiance = mix(clearcoatRadiance, st.rgb, st.a) * mix(.25, 1., vOpen); radiance = mix(radiance, st.rgb * .8, st.a * .7) * vOpen;')
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { vec3 up = inverseTransformDirection(reflect(-geometryViewDir, clearcoatNormal), viewMatrix); vec3 above = skyColor(normalize(vec3(up.x, max(up.y, .002), up.z))); float grey = dot(above, vec3(.30, .55, .15)); above = mix(vec3(grey), above, .22) * vec3(1.05, .98, .94) * mix(.55, 1.15, smoothstep(.35, .95, grey)); clearcoatRadiance = mix(clearcoatRadiance, above, smoothstep(-.02, .02, up.y)); if (up.y < 0.) clearcoatRadiance *= mix(.12, 1.5, smoothstep(.35, 3.2, vOb.y / max(-up.y, .02))); } clearcoatRadiance = mix(clearcoatRadiance, st.rgb, st.a) * mix(.25, 1., vOpen); radiance = mix(radiance, st.rgb * .8, st.a * .7) * vOpen;')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\nmaterial.clearcoat *= coat; vec4 st = ${STREET_AT('clearcoatNormal')}; material.clearcoatF0 = vec3(.045); material.clearcoatF90 = mix(.62, 1., st.a); material.specularF90 = .15; // clear lacquer over a deep red: sharp clouds and fronts on top, hardly any haze below`)
-      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(1.), vec3(1., .84, .80), 1. - mud);\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight *= mix(vec3(1.), vec3(1., .84, .80), 1. - mud); outgoingLight += vec3(.30, .006, .006) * (1. - mud) * smoothstep(1.90, 1.99, vOb.z) * (vOb.y < .66 ? exp(-max(.612 - vOb.y, 0.) * 24.) : .55 * exp(-max(vOb.y - .712, 0.) * 34.)) * (1. + 1.4 * uBrake); // the lamp on its own paint\n#include <opaque_fragment>');
   });
   const shell = new THREE.Mesh(parts.paint, paint); shell.castShadow = shell.receiveShadow = true; body.add(shell);
 

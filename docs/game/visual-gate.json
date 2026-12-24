@@ -4,52 +4,52 @@
     "composition": {
       "score": 2,
       "capture": "captures/avenue.jpg",
-      "evidence": "Near, middle and far planes are clear and the layout follows the reference, but the street is emptier: no row of close vehicles on both sides and no foreground palm trunk, and the lower right half of the frame is bare asphalt."
+      "evidence": "The avenue has the reference's layout (facades left, palms right, car centre, clear near/middle/far planes), but the right lane and kerb are emptier than the reference's wall of parked van, cars and foreground taxi, and jump.jpg and beach.jpg are further off, with a static centred car and the sea mostly hidden."
     },
     "silhouette": {
       "score": 2,
       "capture": "captures/avenue.jpg",
-      "evidence": "Wagon, SUV, convertible, palms and Art Deco towers each read as shapes, but the player's car has a narrow trapezoid cabin, pinched haunches and square black blocks for tyres where the reference has a wide rounded body on visible round tyres."
+      "evidence": "Car, SUV, convertible, palms and art-deco tower are all recognisable by outline, but the traffic bodies are generic rounded boxes and the distant palm crowns are broad-leafed clumps, where the reference has distinct pickup, taxi, police car and van shapes and finely feathered fronds."
     },
     "materials": {
       "score": 2,
       "capture": "captures/avenue.jpg",
-      "evidence": "Chrome, stucco, stone and paint can be told apart and the facades carry faint streaks, but the car paint is nearly matte, the traffic at left and right is spotless plastic, and nothing has the dust and scuffs of the grey pickup and white van in the reference."
+      "evidence": "Paint, glass, plaster and fabric respond differently and the plaster has faint streaks, but the red tail panel is one nearly flat tone without the reference's crisp layered reflections, the traffic has no dirt, and the window panes are plain black."
     },
     "lighting": {
       "score": 2,
-      "capture": "captures/avenue.jpg",
-      "evidence": "One sun direction and palm shadows on the road agree, but the car gets no hard highlights, its underside, tyres and louvres fall to pure black without sky fill, and the facades are flatter than the sunlit white hotel in the reference."
+      "capture": "captures/jump.jpg",
+      "evidence": "One sun direction is consistent and umbrella shadows touch their objects, but shadows are softer and paler than the reference's hard blue-black ones, and the airborne car has only a faint smudge below it instead of a readable shadow."
     },
     "people": {
       "score": 2,
       "capture": "captures/park.jpg",
-      "evidence": "Bodies, clothes and poses differ and a runner flees with arms raised at x 775\u2013850, but skin and hair look like plastic, and the crowd is far thinner than in the references, with nobody recognisable in captures/beach.jpg."
+      "evidence": "Clothes, bodies and leg phases differ, but the near figures share the same arms-raised flee pose and two of them overlap a second person almost exactly, while beach.jpg and jump.jpg have practically nobody where the reference shows a group at the hut and a man diving aside."
     },
     "ground": {
       "score": 2,
       "capture": "captures/beach.jpg",
-      "evidence": "Sand relief and tyre ruts are at a believable scale, but the ruts are two uniform ribbons with a pale outlined edge, and elsewhere the avenue asphalt is coarse uniform grain without the reference's cracks and tar lines, while the shore in captures/splash.jpg has no wet-sand sheen."
+      "evidence": "The sand has believable relief and pressed tyre tracks, but it smears into long soft ripples instead of the reference's fine footprints, and the avenue asphalt is coarse streaky grain with straight patch edges rather than thin cracks, seams and stains."
     },
     "depth": {
       "score": 2,
       "capture": "captures/avenue.jpg",
-      "evidence": "The far end of the avenue loses contrast and the palms overlap well, but there is no distant skyline as in the reference, and in captures/beach.jpg the dust veil on the right flattens loungers, umbrellas and cabins into one beige layer and almost hides the sea."
+      "evidence": "The far palms and facades lose contrast correctly, but the street ends in a pale gap without the reference's skyline and dense overlap of cars, and in jump.jpg the sea meets the sky with only a ghostly ship outline where the reference layers ships, boats and cloud banks."
     },
     "colour": {
       "score": 2,
-      "capture": "captures/jump.jpg",
-      "evidence": "The palette of turquoise sea, red car, blue-and-white umbrellas and pale sand matches, but the sky is a more uniform saturated blue, the cloud whites are flat light grey, and the sand lacks the warm-light and cool-shadow contrast of the reference."
+      "capture": "captures/splash.jpg",
+      "evidence": "The turquoise, sand, red and pastel palette matches, but clouds and spray are an even warm grey-white and the image is paler and flatter than the reference, which has violet-grey cloud undersides, deep blue sky and cool shadows against warm sand."
     },
     "motion": {
       "score": 2,
       "capture": "captures/motion.jpg",
-      "evidence": "Umbrellas and loungers tumble on independent paths, dust trails and the car yaws slightly, but the umbrellas are rigid discs whose fabric never bends, and the car body shows almost no pitch or bounce over the six frames while ploughing through furniture; there is no motion reference to compare with."
+      "evidence": "Umbrellas and loungers are thrown on separate tumbling paths with dust and the car leans into the turn by the sixth frame, but the canopies stay rigid discs, the car keeps nearly the same pose for four frames, and no person reacts nearby as in the reference."
     },
     "readability": {
       "score": 2,
       "capture": "captures/avenue.jpg",
-      "evidence": "The car, the free lane and the oncoming traffic are clear within two seconds as in the reference, but nothing in the light or movement leads the eye to a goal, and in captures/motion.jpg flying umbrellas and dust cover much of the way ahead."
+      "evidence": "Car, lane, crossing and traffic are clear within two seconds, but control text stays on screen where the reference shows only speed, and in jump.jpg the white 67 mph sits on a white umbrella panel."
     }
   }
 }
