@@ -9,6 +9,8 @@ export const COUNTS = { taxi: 16, sedan: 30, suv: 17, van: 13, pickup: 17, conve
 const PARKED = { taxi: 5, sedan: 20, suv: 11, van: 7, pickup: 12, convertible: 15 };
 const RANGE = 250, ROW = [75, 225],  _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
+const NEAR = 34; // metres: closer cars get the detailed model
+
 /**
  * Cars follow their lane, keep their distance, change lane before roadwork, stop for people on the crosswalk. They are moved by
  * hand (kinematic) until something heavy touches them; from then on Rapier owns them, and once out of sight they start again.
@@ -85,11 +87,12 @@ export class TrafficAI {
   moveZ(d) { for (const c of this.cars) { c.z += d; c.p0.z += d; c.p1.z += d; const t = c.body.translation(); c.body.setTranslation({ x: t.x, y: t.y, z: t.z + d }, true); } }
 
   draw(alpha, view) {
-    const W = this.fleet.wheels, B = this.fleet.bodies; let wheel = 0; for (const n in B) B[n].count = 0; for (const c of this.cars) {
-      if (c.p1.y < -20 || !view.sees(c.p1.x, c.p1.z, 14)) continue; const mesh = B[c.name];
-      _p.lerpVectors(c.p0, c.p1, alpha); _q.slerpQuaternions(c.q0, c.q1, alpha); _m.compose(_p, _q, _s); mesh.setMatrixAt(mesh.count, _m); mesh.setColorAt(mesh.count++, c.color); const f = c.f;
-      for (const z of f.wheels) for (const s of [-1, 1]) { _m2.makeRotationX(s < 0 ? c.spin : -c.spin); const e = _m2.elements, w = c.name === 'bus' || c.name === 'flatbed' ? 0.48 : 0.36; if (s < 0) { for (const j of [0, 4, 8]) { e[j] *= -1; e[j + 2] *= -1; } } for (let j = 0; j < 3; j++) { e[j] *= w; e[4 + j] *= f.r; e[8 + j] *= f.r; } e[12] = s * f.track; e[13] = f.r; e[14] = z; _m2.premultiply(_m); W.setMatrixAt(wheel++, _m2); }
+    const W = this.fleet.wheels, B = this.fleet.bodies, used = [0, 0]; for (const n in B) for (const m of B[n]) m.count = 0;
+    for (const c of this.cars) {
+      if (c.p1.y < -20 || !view.sees(c.p1.x, c.p1.z, 14)) continue; const far = Math.hypot(c.p1.x - view.x, c.p1.z - view.z) > NEAR ? 1 : 0, mesh = B[c.name][far];
+      _p.lerpVectors(c.p0, c.p1, alpha); _q.slerpQuaternions(c.q0, c.q1, alpha); _m.compose(_p, _q, _s); mesh.setMatrixAt(mesh.count, _m); mesh.setColorAt(mesh.count++, c.color); const f = c.f, w = c.name === 'bus' || c.name === 'flatbed' ? 0.48 : 0.36;
+      for (const z of f.wheels) for (const s of [-1, 1]) { _m2.makeRotationX(s < 0 ? c.spin : -c.spin); const e = _m2.elements; if (s < 0) { for (const j of [0, 4, 8]) { e[j] *= -1; e[j + 2] *= -1; } } for (let j = 0; j < 3; j++) { e[j] *= w; e[4 + j] *= f.r; e[8 + j] *= f.r; } e[12] = s * f.track; e[13] = f.r; e[14] = z; _m2.premultiply(_m); W[far].setMatrixAt(used[far]++, _m2); }
     }
-    W.count = wheel; for (const [pane, body] of this.fleet.panes ?? []) pane.count = body.count; for (const n in B) B[n].instanceMatrix.needsUpdate = B[n].instanceColor.needsUpdate = true; W.instanceMatrix.needsUpdate = true;
+    W.forEach((w, i) => { w.count = used[i]; w.instanceMatrix.needsUpdate = true; }); for (const [pane, body] of this.fleet.panes) pane.count = body.count; for (const n in B) for (const m of B[n]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
 }

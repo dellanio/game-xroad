@@ -4,3 +4,4 @@ dist-single/
 measure*.json
 tools/bin/
 .shots/
+__pycache__/
