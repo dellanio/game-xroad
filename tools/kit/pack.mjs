@@ -4,7 +4,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, textureCompress, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import { ktx2 } from 'ktx2-encoder/gltf-transform';
-import sharp from 'sharp';
+import sharp from 'sharp'; import { mkdirSync } from 'node:fs'; import { dirname } from 'node:path';
 const [,, src, out, size = 1024] = process.argv;
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -16,5 +16,5 @@ await doc.transform(dedup(), prune(), textureCompress({ encoder: sharp, targetFo
   ktx2({ slots: /^normalTexture$/, isUASTC: true, isNormalMap: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, needSupercompression: true, uastcLDRQualityLevel: 1, generateMipmap: true, imageDecoder }),
   ktx2({ slots: /^(metallicRoughness|occlusion)Texture$/, isUASTC: false, qualityLevel: 200, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder }),
   ktx2({ isUASTC: false, qualityLevel: 220, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
-await io.write(out, doc);
+mkdirSync(dirname(out), { recursive: true }); await io.write(out, doc);
 for (const t of doc.getRoot().listTextures()) console.log(t.getName() || '-', t.getMimeType(), t.getSize()?.join('x'), (t.getImage().byteLength / 1024).toFixed(0) + ' KB');
