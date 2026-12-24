@@ -40,6 +40,9 @@ export const SWASH = /* glsl */`
 float swash(float z, float t){ float a = sin(t * .55 + sin(z * .0261799) * 1.9 + z * .0130900), b = sin(t * .83 + z * .0523599 + 1.7); return a * 1.9 + b * .8 + .5 * sin(z * .2617994 + t * .3); }
 `;
 
+/** The same for the game: is there a film of water on the sand here? */
+export const inSwash = (x, z, t) => x > SHORE - 9 && x - SHORE > -3.0 - (Math.sin(t * 0.55 + Math.sin(z * 0.0261799) * 1.9 + z * 0.01309) * 1.9 + Math.sin(t * 0.83 + z * 0.0523599 + 1.7) * 0.8 + 0.5 * Math.sin(z * 0.2617994 + t * 0.3));
+
 export function createGround({ scene, surfaces, time }) {
   const S = surfaces;
   const road = groundMaterial({ uTime: time, tA: { value: S.asphalt.color }, tAN: { value: S.asphalt.normal } }, /* glsl */`

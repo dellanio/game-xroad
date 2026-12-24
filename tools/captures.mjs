@@ -4,7 +4,7 @@ const SCENES = {
   avenue: { place: [1.85, 92, 0, 15], seconds: 0.7, keys: { throttle: 1 } },
   beach: { place: [66, 320, -0.12, 31], seconds: 0.8, keys: { throttle: 1 } },
   jump: { place: [22, 58, -Math.PI / 2 + 0.55, 29], seconds: 1.42, keys: { throttle: 1 } },
-  splash: { place: [121, 230, 0, 36], seconds: 1.3, keys: { throttle: 1, steer: 0.05 } },
+  splash: { place: [119, 230, 0, 36], seconds: 1.3, keys: { throttle: 1, steer: 0.05 } },
   drift: { place: [1.85, 860, 0, 26], seconds: 0.95, keys: { throttle: 1, steer: 0.85, handbrake: true } },
   park: { place: [33, 1000, 0, 20], seconds: 0.8, keys: { throttle: 1 } },
 };
