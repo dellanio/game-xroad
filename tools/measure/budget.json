@@ -1,0 +1,8 @@
+{
+  "gpu": "RTX 3060",
+  "resolution": [1920, 1080],
+  "gpuMsAvg": 12,
+  "frameMsP95": 16.7,
+  "firstSceneMB": 25,
+  "drawCalls": 300
+}

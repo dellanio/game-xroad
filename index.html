@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Drive a red supercar through a sunny beach town where everything flies when you hit it. Runs in the browser." />
+    <title>VELASTRA: Ocean Drive</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300a6a6'/%3E%3Cpath d='M3 20c2-5 6-8 13-8s11 3 13 8v3H3z' fill='%23d3121b'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hint" class="hud"></div>
+    <button id="sound" class="hud" type="button" aria-label="Sound on or off"></button>
+    <div id="speed" class="hud"><b>0</b><span>mph</span></div>
+    <div id="boost" class="hud"><i></i></div>
+    <div id="cover"><h1>VELASTRA</h1><p>Ocean Drive</p><div id="bar"><i></i></div><small id="load"></small></div>
+    <pre id="perf" hidden></pre>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

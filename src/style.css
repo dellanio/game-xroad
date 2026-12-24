@@ -1,0 +1,22 @@
+html, body { margin: 0; height: 100%; background: #0f5f86; overflow: hidden; font-family: "Avenir Next", "Futura", "Century Gothic", "Segoe UI", system-ui, sans-serif; color: #fff; }
+canvas { display: block; width: 100vw; height: 100vh; }
+.hud { position: fixed; user-select: none; text-shadow: 0 1px 3px rgb(0 20 40 / 0.55), 0 0 14px rgb(0 20 40 / 0.28); transition: opacity 0.8s; }
+#speed { right: 2.7vw; bottom: 4.6vh; pointer-events: none; display: flex; align-items: baseline; gap: 0.7vw; font-variant-numeric: tabular-nums; }
+#speed b { font-weight: 300; font-size: clamp(40px, 7.6vh, 96px); line-height: 0.9; letter-spacing: -0.01em; }
+#speed span { font-size: clamp(16px, 3.2vh, 38px); font-weight: 400; }
+#boost { right: 2.8vw; bottom: 3.3vh; width: 9vw; height: 2px; background: rgb(255 255 255 / 0.25); opacity: 0; }
+#boost i { display: block; height: 100%; background: #fff; transform-origin: right; }
+#hint { left: 22px; top: 20px; font-size: 14px; letter-spacing: 0.02em; pointer-events: none; }
+#hint b { font-weight: 600; }
+#hint i { font-style: normal; opacity: 0.55; padding: 0 0.45em; }
+#sound { left: 20px; top: 46px; width: 34px; height: 34px; padding: 6px; border: 0; background: none; color: #fff; cursor: pointer; opacity: 0.85; filter: drop-shadow(0 1px 2px rgb(0 20 40 / 0.5)); }
+#sound:focus-visible { outline: 2px solid #fff; border-radius: 6px; }
+#cover { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; background: linear-gradient(#1466b8, #66b7dd 58%, #e9d6b2 58.2%, #f2e4c8); transition: opacity 0.9s; text-align: center; }
+#cover.gone { opacity: 0; pointer-events: none; }
+#cover h1 { margin: 0; font-weight: 600; letter-spacing: 0.34em; padding-left: 0.34em; font-size: clamp(30px, 6vw, 84px); }
+#cover p { margin: 0.4em 0 2.2em; letter-spacing: 0.3em; text-transform: uppercase; font-size: clamp(12px, 1.3vw, 18px); }
+#cover small { margin-top: 14px; font-size: 13px; opacity: 0.9; min-height: 1.4em; }
+#bar { width: min(320px, 60vw); height: 3px; background: rgb(255 255 255 / 0.3); }
+#bar i { display: block; height: 100%; width: 100%; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform 0.25s; }
+#perf { position: fixed; top: 12px; right: 12px; margin: 0; padding: 10px 12px; font: 12px/1.5 ui-monospace, Consolas, monospace; background: rgb(0 0 0 / 0.72); border-radius: 6px; white-space: pre; pointer-events: none; }
+#perf[hidden] { display: none; }

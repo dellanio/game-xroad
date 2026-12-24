@@ -1,0 +1,22 @@
+import * as THREE from 'three';
+import { SunLight } from 'three/addons/lights/SunLight.js';
+import './style.css';
+import { CHUNK, CHUNKS, EXPOSURE, L, SUN, loopDelta } from './config.js';
+import { bakeSurfaces } from './core/bake.js';
+import { createPost } from './core/post.js';
+import { createGround } from './world/ground.js';
+import { createHotels, createSkyline } from './world/hotels.js';
+import { createSea } from './world/sea.js';
+import { createSky, sunDir } from './world/sky.js';
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#view'), antialias: false, powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = EXPOSURE;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, 9000), time = { value: 12 };
+const surfaces = bakeSurfaces(renderer);
+const sky = await createSky({ renderer, scene, time, base: './' });
+const ground = createGround({ scene, surfaces, time }), sea = createSea({ scene, surfaces, sky }), hotels = createHotels({ scene, surfaces, renderer }); createSkyline({ scene, eye: { value: camera.position } });
+const sun = new SunLight(SUN.color, SUN.intensity); sun.position.copy(sunDir); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.far = 240; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
+scene.environmentIntensity = 0.75;
+const post = createPost(renderer, scene, camera); post.resize();
+window.__look = (x, y, z, tx, ty, tz, fov = 58) => { camera.position.set(x, y, z); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld(); ground.update(z); sea.update(z); for (let i = 0; i < CHUNKS; i++) { const c = i * CHUNK + CHUNK / 2, o = z + loopDelta(c, z) - CHUNK / 2; ground.chunks[i].position.z = hotels.chunks[i].position.z = o; } post.cutScene(); const t = performance.now(); post.render(0, 0); renderer.getContext().finish(); return [performance.now() - t, renderer.info.render.triangles]; };
+void L; document.querySelector('#cover').remove(); window.__ready = true;
