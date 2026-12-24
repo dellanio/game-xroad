@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARCADE, CHUNKS, CREST, CURB, FRONT, L, PARK_E, SHORE, WALK_E, WATER_Y } from '../config.js';
+import { CHUNKS, CREST, CURB, FRONT, PARK_E, SHORE, WALK_E, WATER_Y } from '../config.js';
 import { NOISE } from '../core/bake.js';
 import { eastGeometry } from './terrain.js';
 
@@ -111,7 +111,6 @@ export function createGround({ scene, surfaces, time }) {
   const roadMesh = strip(-CURB, CURB, 12, (x) => 0.05 * (1 - (x / CURB) ** 2), road);
   const walkMesh = strip(-60, -CURB - 0.12, 4, () => 0.15, walk);
   const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 1800), new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9 })); kerb.position.set(-CURB - 0.05, 0.05, 0); kerb.receiveShadow = true; scene.add(kerb);
-  void ARCADE; void L;
 
   const chunks = [];
   for (let i = 0; i < CHUNKS; i++) { const m = new THREE.Mesh(eastGeometry(i), east); m.receiveShadow = true; scene.add(m); chunks.push(m); }

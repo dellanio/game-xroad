@@ -1,0 +1,105 @@
+import * as THREE from 'three';
+import { NOISE, canvasTexture } from '../core/bake.js';
+import { Shape } from '../core/geo.js';
+import { BODY_GLSL, addBody, addWheel, bodyPoint, bodyUniforms, station as S } from './loft.js';
+
+// The hero car: wide mid-engine wedge, about 4.4 m. Model origin is on the ground, between the axles; the nose looks at -Z.
+export const HERO = { front: -1.29, rear: 1.29, track: 0.83, trackR: 0.835, r: 0.345, widthF: 0.25, widthR: 0.33 };
+
+const KEYS = [
+  S(-2.24, 0.62, 0.27, 0.36, 0.52, 0.455, 0.42, 0.468, 0.28, 0.475, 0.478), S(-2.16, 0.78, 0.20, 0.36, 0.64, 0.50, 0.48, 0.505, 0.30, 0.51, 0.512), S(-1.95, 0.905, 0.15, 0.37, 0.73, 0.60, 0.51, 0.565, 0.30, 0.565, 0.567),
+  S(-1.62, 0.955, 0.14, 0.39, 0.765, 0.73, 0.52, 0.62, 0.31, 0.615, 0.618), S(-1.29, 0.972, 0.15, 0.40, 0.77, 0.785, 0.53, 0.675, 0.33, 0.665, 0.668), S(-0.98, 0.955, 0.15, 0.40, 0.78, 0.765, 0.58, 0.72, 0.38, 0.715, 0.735),
+  S(-0.62, 0.935, 0.14, 0.40, 0.80, 0.735, 0.68, 0.765, 0.52, 0.915, 0.935), S(-0.28, 0.925, 0.14, 0.40, 0.815, 0.725, 0.71, 0.78, 0.545, 1.065, 1.085), S(0.08, 0.93, 0.14, 0.41, 0.825, 0.735, 0.715, 0.79, 0.55, 1.115, 1.135),
+  S(0.42, 0.95, 0.14, 0.42, 0.84, 0.775, 0.725, 0.805, 0.55, 1.095, 1.06), S(0.80, 0.985, 0.15, 0.44, 0.835, 0.85, 0.72, 0.84, 0.575, 1.035, 0.90), S(1.29, 1.005, 0.17, 0.46, 0.82, 0.90, 0.71, 0.875, 0.61, 0.935, 0.80),
+  S(1.68, 0.995, 0.20, 0.48, 0.83, 0.885, 0.73, 0.868, 0.62, 0.873, 0.835), S(1.98, 0.975, 0.24, 0.50, 0.84, 0.85, 0.74, 0.850, 0.62, 0.853, 0.852), S(2.13, 0.955, 0.30, 0.52, 0.845, 0.825, 0.74, 0.842, 0.62, 0.850, 0.852), S(2.19, 0.93, 0.34, 0.53, 0.83, 0.80, 0.73, 0.818, 0.62, 0.825, 0.827),
+];
+
+/** Plan view of nose and tail: the ends are drawn as straight stations and bent here, together with everything that sits on them. */
+const ramp = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const bend = (x, z) => (z > 0 ? z - 0.20 * (Math.abs(x) / 0.95) ** 3.4 * ramp(1.35, 2.19, z) : z + 0.40 * (Math.abs(x) / 0.92) ** 2.4 * ramp(-1.15, -2.24, z));
+
+const keepSharp = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = 0.;'); }; // alpha 0 = no motion blur
+const wrap = (m, fn) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); fn?.(s); keepSharp(s); }; m.customProgramCacheKey = () => 'hero-' + m.name; return m; };
+
+export function createHeroModel({ shape, envIntensity = 0.95 }) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); // `body` rolls and pitches, wheels stay on the ground
+  const uBrake = { value: 0 }, uDirt = { value: 0 }, uWet = { value: 0 };
+
+  // painted bodywork
+  const s = new Shape(); addBody(s, KEYS, { nz: 110, nv: 7, bend });
+  const paint = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.035, envMapIntensity: envIntensity }); paint.name = 'paint';
+  const uni = bodyUniforms({ side: [-0.56, 0.44, 99, 99], slant: [0.30, -0.16], screen: [-0.95, -0.30, 99, 99], doors: [-0.72, 0.50, 99], wheels: [HERO.front, HERO.rear], r: HERO.r });
+  wrap(paint, (p) => {
+    Object.assign(p.uniforms, uni, { uDirt, uWet });
+    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb; varying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position; vQ = uv;');
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOb; varying vec2 vQ; uniform float uDirt, uWet; ${NOISE} ${BODY_GLSL}`)
+      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+        if (inArch(vOb, vQ, .5)) discard; vec3 mk = bodyMask(vOb, vQ); float glass = mk.x, coat = 1.;
+        // air intake behind the door, vents on the nose, black sill
+        float intake = box1(vQ.x + (vQ.y - 3.) * .10, .56, .80) * box1(vQ.y, 1.7, 3.7), nose = box1(abs(vOb.x), .30, .66) * box1(vQ.x + abs(vOb.x) * .1, -2.17, -2.03) * step(4., vQ.y), sill = smoothstep(.62, .5, vQ.y) * step(vQ.x, 2.05);
+        float lamp = step(vQ.x, -1.62) * step(3.6, vQ.y) * box1(vQ.x + abs(vOb.x) * .55, -1.45, -1.33) * box1(abs(vOb.x), .50, .84);
+        float hood = line1(vQ.x, -.99, .005) * step(4.2, vQ.y) + line1(abs(vOb.x), .52 + (vQ.x + 1.) * .05, .004) * box1(vQ.x, -1.95, -.99) + line1(vQ.x, .455, .005) * step(4.5, vQ.y) + line1(vQ.x, 1.86, .005) * step(4.4, vQ.y);
+        float flake = h21(floor(vOb.xz * 900.) + floor(vOb.y * 900.)); vec3 red = mix(vec3(.30, .002, .004), vec3(.52, .006, .008), flake * .35 + .3);
+        diffuseColor.rgb = red; float lz = clamp((vQ.x - .40) / 1.10, 0., 1.), louver = box1(vQ.x, .39, 1.50) * box1(abs(vOb.x), -1., mix(.50, .585, lz)) * step(5.5, vQ.y); float black = max(max(max(intake, nose), sill), louver); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.010, .011, .012), max(black, glass)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .78, .8), lamp); diffuseColor.rgb *= 1. - .85 * clamp(max(mk.y, hood), 0., 1.) * (1. - glass);
+        float mud = uDirt * smoothstep(.75, .15, vOb.y + .25 * fbm(vOb.zy * 5., 999.)) * smoothstep(.25, .6, fbm(vOb.zy * 9. + vOb.x, 999.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .34, .23), mud * .75); coat = (1. - black * .8) * (1. - mud);
+        float drops = uWet * smoothstep(.62, .7, vn(vOb.zy * 60. + vOb.x * 40., 9999.)) * .5;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .55, black), .04, max(glass, lamp)); roughnessFactor = mix(roughnessFactor, .9, mud); roughnessFactor = mix(roughnessFactor, .08, drops);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = .28 * (1. - max(black, glass)) + lamp * .5;')
+      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\n#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(clearcoatNormal + drops * .25 * (vec3(vn(vOb.zy * 60., 999.), vn(vOb.zy * 60. + 9., 999.), 0.) - .5));\n#endif')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= coat;');
+  });
+  const shell = new THREE.Mesh(s.build(), paint); shell.castShadow = shell.receiveShadow = true; body.add(shell);
+
+  // everything that is not paint: one mesh
+  const t = new Shape(), at = (z, v) => bodyPoint(KEYS, z, v);
+  t.box(1.5, 0.05, 4.0, 0, 0.16, 0); t.box(1.7, 0.28, 0.06, 0, 0.36, 2.10);
+  // louvers between the buttresses
+  const L0 = [0.40, 1.092, 0.50], L1 = [1.50, 0.862, 0.585]; const lv = (k) => L0.map((a, i) => a + (L1[i] - a) * k); const tilt = Math.atan2(L0[1] - L1[1], L1[0] - L0[0]);
+  t.look('#050607', { rough: 0.6 }); t.mesh([[-L0[2], L0[1] - 0.02, L0[0]], [L0[2], L0[1] - 0.02, L0[0]], [L1[2], L1[1] - 0.005, L1[0]], [-L1[2], L1[1] - 0.005, L1[0]]], [[0, 2, 1], [0, 3, 2]]);
+  t.look('#16191b', { rough: 0.32, metal: 0.35 }); for (let i = 0; i < 9; i++) { const [z, y, w] = lv((i + 0.5) / 9); t.at(0, y + 0.026, z, tilt - 0.36, 0, 0, (q) => q.slab(w * 2 - 0.03, 0.013, 0.105, 0.006, 0, 0, 0)); }
+  for (const k of [-1, 1]) t.bar([k * L0[2], L0[1] + 0.012, L0[0]], [k * L1[2], L1[1] + 0.018, L1[0]], 0.017, 6); t.bar([-L0[2], L0[1] + 0.012, L0[0]], [L0[2], L0[1] + 0.012, L0[0]], 0.017, 6); t.bar([-L1[2], L1[1] + 0.018, L1[0]], [L1[2], L1[1] + 0.018, L1[0]], 0.017, 6); t.bar([0, L0[1] + 0.02, L0[0]], [0, L1[1] + 0.03, L1[0]], 0.011, 5);
+  // mirrors
+  for (const k of [-1, 1]) { t.look('#101214', { rough: 0.35 }); t.bar([k * 0.72, 0.80, -0.55], [k * 0.93, 0.93, -0.50], 0.017); t.at(k * 1.02, 0.955, -0.50, 0, k * 0.12, 0, [1, 0.52, 1], (q) => { q.look('#0e1012', { rough: 0.22 }); q.add(new THREE.SphereGeometry(0.115, 16, 10).scale(1, 1, 0.75)); q.look('#0e1012', { rough: 0.3 }); q.cyl(0.108, 0.1, 0.05, 0, 0, 0.05, 18, Math.PI / 2); q.look('#5c6d76', { rough: 0.08, metal: 0.6 }); q.add(new THREE.CircleGeometry(0.086, 18), 0, 0, 0.0765); }); }
+  // exhausts: two pairs beside the plate
+  for (const x of [-0.475, -0.315, 0.315, 0.475]) { t.look('#d4d8da', { rough: 0.16, metal: 1 }); t.lathe([[0.058, -0.06], [0.072, -0.05], [0.075, 0.05], [0.07, 0.062], [0.058, 0.055], [0.054, -0.06]], 22, x, 0.475, 2.215, Math.PI / 2, 0, 0); t.look('#030303', { rough: 1 }); t.add(new THREE.CircleGeometry(0.057, 18), x, 0.475, 2.20); }
+  // diffuser
+  t.look('#0c0d0f', { rough: 0.5 }); t.mesh([[-0.86, 0.37, 2.20], [0.86, 0.37, 2.20], [0.80, 0.335, 2.23], [-0.80, 0.335, 2.23], [-0.74, 0.17, 1.72], [0.74, 0.17, 1.72]], [[0, 2, 1], [0, 3, 2], [3, 5, 2], [3, 4, 5]]); for (const x of [-0.6, -0.4, -0.2, 0.2, 0.4, 0.6]) t.mesh([[x - 0.008, 0.37, 2.235], [x - 0.008, 0.20, 2.19], [x - 0.008, 0.13, 1.8], [x - 0.008, 0.3, 1.8], [x + 0.008, 0.37, 2.235], [x + 0.008, 0.20, 2.19], [x + 0.008, 0.13, 1.8], [x + 0.008, 0.3, 1.8]], [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1]]);
+  for (const k of [-1, 1]) t.mesh([[k * 0.86, 0.37, 2.2], [k * 0.94, 0.42, 2.06], [k * 0.95, 0.22, 1.9], [k * 0.80, 0.2, 2.05]], k > 0 ? [[0, 2, 1], [0, 3, 2]] : [[0, 1, 2], [0, 2, 3]]);
+  t.box(1.75, 0.025, 0.30, 0, 0.145, -2.05); t.look('#e9eef2', { rough: 0.1, metal: 0.2 }); for (const k of [-1, 1]) t.box(0.26, 0.018, 0.02, k * 0.62, 0.47, -2.13, 0, k * -0.35, 0); t.look('#c9ccce', { rough: 0.2, metal: 0.9 }); t.cyl(0.035, 0.035, 0.008, -0.84, 0.80, 1.05, 14, 0, 0, 1.2);
+  for (let i = 0; i < t.p.length; i += 3) t.p[i + 2] = bend(t.p[i], t.p[i + 2]); // follow the plan curve of the body
+  t.look('#090a0b', { rough: 0.95 }); for (const z of [HERO.front, HERO.rear]) for (const k of [-1, 1]) t.cyl(HERO.r + 0.04, HERO.r + 0.04, 0.2, k * 0.80, HERO.r - 0.005, z, 22, 0, 0, Math.PI / 2);
+  const trimMat = shape(); trimMat.name = 'trim'; wrap(trimMat); const trim = new THREE.Mesh(t.build(), trimMat); trim.castShadow = trim.receiveShadow = true; body.add(trim);
+
+  // rear face: light bar, honeycomb, letters and plate in one shader
+  const art = canvasTexture(1024, 512, (g) => { g.clearRect(0, 0, 1024, 512); g.fillStyle = '#e9e6dd'; g.beginPath(); g.roundRect(4, 4, 504, 248, 26); g.fill(); const sky = g.createLinearGradient(0, 0, 0, 252); sky.addColorStop(0, '#cfe6ee'); sky.addColorStop(0.55, '#f6efd9'); sky.addColorStop(1, '#f4cf9a'); g.fillStyle = sky; g.beginPath(); g.roundRect(14, 14, 484, 228, 20); g.fill(); g.fillStyle = 'rgba(240,140,60,.55)'; g.beginPath(); g.arc(256, 140, 60, 0, 7); g.fill(); g.fillStyle = '#1d3e58'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 118px "Arial Narrow", "Helvetica Neue", Arial, sans-serif'; g.fillText('SOL 305', 256, 142, 440); g.font = '700 30px Arial, sans-serif'; g.fillStyle = '#b5482f'; g.fillText('SUNNY COAST', 256, 44); g.fillStyle = '#50606a'; for (const [x, y] of [[50, 40], [462, 40], [50, 216], [462, 216]]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.font = '700 84px "Futura", "Century Gothic", Arial, sans-serif'; g.letterSpacing = '34px'; g.fillText('VELASTRA', 529, 380); g.letterSpacing = '0px'; });
+  const face = new THREE.MeshStandardMaterial({ roughness: 0.4 }); face.name = 'face';
+  wrap(face, (p) => {
+    Object.assign(p.uniforms, { uBrake, tArt: { value: art } });
+    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; varying float vPart; varying vec2 vQ; varying vec3 vOb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = aPart; vQ = uv; vOb = position;');
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPart; varying vec2 vQ; varying vec3 vOb; uniform float uBrake; uniform sampler2D tArt; float hexd(vec2 p){ p = abs(p); return max(dot(p, normalize(vec2(1., 1.7320508))), p.x); }')
+      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+        float rgh = .35, mtl = 0.; vec3 em = vec3(0.);
+        if (vPart < .5) { // light bar
+          float x = abs(vOb.x), y = vQ.y, w = fwidth(vOb.x) * 1.2 + 1e-4; float rimv = max(smoothstep(.13, .09, y) , smoothstep(.87, .91, y)); rimv = max(rimv, smoothstep(.888, .894, x)); float seg = abs(fract((x - y * .05) * 26.) - .5); float slab = smoothstep(.20 - w * 26., .20 + w * 26., seg) * smoothstep(.20, .26, y) * smoothstep(.80, .74, y) * mix(.32, 1., smoothstep(.30, .42, x));
+          diffuseColor.rgb = vec3(.09, .002, .004); em = (vec3(1.0, .035, .02) * (rimv * .85 + slab * .75) + vec3(.22, .004, .004)) * (.62 + 2.3 * uBrake); em += vec3(1., .35, .22) * (rimv + slab) * uBrake * .55; rgh = .12; }
+        else if (vPart < 1.5) { // honeycomb
+          vec2 q = vOb.xy * 34.; const vec2 s = vec2(1., 1.7320508); vec4 hc = floor(vec4(q, q - vec2(.5, 1.)) / s.xyxy) + .5; vec4 h = vec4(q - hc.xy * s, q - (hc.zw + .5) * s); vec2 c = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? h.xy : h.zw; float d = hexd(c), w = fwidth(d) + 1e-4, hole = smoothstep(.41 + w, .41 - w, d); hole = mix(hole, .7, clamp(w * 2.5 - .4, 0., 1.)); diffuseColor.rgb = mix(vec3(.055, .058, .062), vec3(.003), hole); rgh = mix(.38, 1., hole); }
+        else { vec4 a = texture2D(tArt, vQ); if (a.a < .4) discard; diffuseColor.rgb = a.rgb; rgh = vPart < 2.5 ? .45 : .2; mtl = vPart < 2.5 ? 0. : .6; }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mtl;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += em;');
+  });
+  const P = [], N = [], U = [], K = [], I = [];
+  const strip = (part, n, fn) => { const b = P.length / 3; for (let i = 0; i <= n; i++) for (const e of [0, 1]) { const [x, y, z, nx = 0] = fn(i / n, e); P.push(x, y, z); const l = Math.hypot(nx, 1); N.push(nx / l, 0, 1 / l); U.push(i / n, e); K.push(part); } for (let i = 0; i < n; i++) { const a = b + i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } };
+  const curve = (x) => bend(x, 2.19) + 0.012, lean = (x) => Math.sign(x) * 0.72 * (Math.abs(x) / 0.95) ** 2.4;
+  strip(0, 36, (u, e) => { const x = (u * 2 - 1) * 0.90; return [x, 0.685 + 0.068 * e + 0.012 * (x / 0.87) ** 2, curve(x), lean(x)]; });
+  strip(1, 30, (u, e) => { const x = (u * 2 - 1) * 0.88, k = Math.pow(Math.abs(x) / 0.88, 3.2); return [x, e ? 0.588 + 0.02 * k : 0.385 + 0.10 * k, curve(x) - 0.002, lean(x)]; });
+  const quad = (part, x0, x1, y0, y1, z, [u0, v0, u1, v1]) => { const b = P.length / 3; for (const [x, y, u, v] of [[x0, y0, u0, v0], [x1, y0, u1, v0], [x1, y1, u1, v1], [x0, y1, u0, v1]]) { P.push(x, y, z); N.push(0, 0, 1); U.push(u, v); K.push(part); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  quad(2, -0.17, 0.17, 0.395, 0.56, 2.222, [0, 0.5, 0.5, 1]); quad(3, -0.20, 0.20, 0.61, 0.662, 2.207, [0, 0.14, 1, 0.38]);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); fg.setAttribute('aPart', new THREE.Float32BufferAttribute(K, 1)); fg.setIndex(I);
+  const rear = new THREE.Mesh(fg, face); rear.receiveShadow = true; body.add(rear);
+  const fog = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, 0.02).translate(0, 0.30, 2.235), wrap(Object.assign(new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff1408, emissiveIntensity: 1.6 }), { name: 'fog' }))); body.add(fog);
+
+  // wheels
+  const ws = new Shape(); addWheel(ws, { spokes: 5, rim: '#8d9296', dark: true }); const wm = shape(); wm.name = 'wheel'; wrap(wm);
+  const wheels = new THREE.InstancedMesh(ws.build(), wm, 4); wheels.frustumCulled = false; wheels.castShadow = wheels.receiveShadow = true; wheels.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(wheels);
+  return { root, body, wheels, uBrake, uDirt, uWet, fog };
+}
