@@ -22,12 +22,13 @@ export function createPost(renderer, scene, camera) {
   const DEPTH = 'uniform sampler2D tDepth; uniform vec2 uNF; float linear(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }';
   const uNF = { value: new THREE.Vector2(camera.near, camera.far) };
   const aoQuad = quadOf(/* glsl */`varying vec2 vUv; ${DEPTH} uniform vec2 uTan, uPx; uniform float uFocal;
-    vec3 at(vec2 uv){ float z = linear(texture2D(tDepth, uv).x); return vec3((uv * 2. - 1.) * uTan * z, -z); }
+    // half-size pixels sit between two full-size ones: read the middle of one of them, or rounding draws lines across the floor
+    vec3 at(vec2 uv){ vec2 s = 2. / uPx; uv = (floor(uv * s - .25) + .5) / s; float z = linear(texture2D(tDepth, uv).x); return vec3((uv * 2. - 1.) * uTan * z, -z); }
     void main(){ float d = texture2D(tDepth, vUv).x; if (d >= 1.) { gl_FragColor = vec4(1.); return; } vec3 p = at(vUv); float z = -p.z; if (z > 130.) { gl_FragColor = vec4(1.); return; }
       vec3 l = p - at(vUv - vec2(uPx.x, 0.)), r = at(vUv + vec2(uPx.x, 0.)) - p, b = p - at(vUv - vec2(0., uPx.y)), t = at(vUv + vec2(0., uPx.y)) - p;
       vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
       float R = .85 + z * .012, rad = min(R * uFocal / z, .16); float a = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), occ = 0.;
-      for (int i = 0; i < 10; i++) { float k = (float(i) + .5) / 10., th = a + float(i) * 2.39996; vec2 o = vec2(cos(th), sin(th)) * k * rad; o.x *= uPx.x / uPx.y; vec3 v = at(vUv + o) - p; float dd = dot(v, v); occ += max(dot(v, n) - .025 - z * .0012, 0.) / (dd + .02) * max(1. - dd / (R * R), 0.); }
+      for (int i = 0; i < 10; i++) { float k = (float(i) + .5) / 10., th = a + float(i) * 2.39996; vec2 o = vec2(cos(th), sin(th)) * k * rad; o.x *= uPx.x / uPx.y; vec2 su = vUv + o; if (su.x < 0. || su.y < 0. || su.x > 1. || su.y > 1.) continue; vec3 v = at(vUv + o) - p; float dd = dot(v, v); occ += max(dot(v, n) - .025 - z * .0012, 0.) / (dd + .02) * max(1. - dd / (R * R), 0.); }
       gl_FragColor = vec4(clamp(1. - occ * R * .20, 0., 1.)); }`,
   { tDepth: { value: main.depthTexture }, uNF, uTan: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uFocal: { value: 1 } });
   const blurAo = quadOf(/* glsl */`varying vec2 vUv; ${DEPTH} uniform sampler2D tA; uniform vec2 uD; void main(){ float z = linear(texture2D(tDepth, vUv).x), s = 0., w = 0.; for (int i = -3; i <= 3; i++) { vec2 u = vUv + uD * float(i); float zz = linear(texture2D(tDepth, u).x), k = max(0., 1. - abs(zz - z) / (.25 + z * .02)) + 1e-4; s += texture2D(tA, u).r * k; w += k; } gl_FragColor = vec4(s / w); }`,
@@ -40,8 +41,8 @@ export function createPost(renderer, scene, camera) {
   const last = quadOf(/* glsl */`varying vec2 vUv; uniform sampler2D tScene, tAo, tG0, tG1, tG2; ${DEPTH} uniform mat4 uInv, uPrev; uniform float uShutter, uSpeed, uAo, uGlow, uAspect; uniform int uN;
     vec4 tap(vec2 u){ vec4 s = texture2D(tScene, u); return any(isnan(s)) ? vec4(0.) : s; } // one bad pixel must not grow into a black block
     void main(){ float d = texture2D(tDepth, vUv).x; vec4 c0 = tap(vUv); vec4 w = uInv * vec4(vUv * 2. - 1., d * 2. - 1., 1.); vec4 q = uPrev * vec4(w.xyz / w.w, 1.); vec2 vel = (vUv - (q.xy / q.w * .5 + .5)) * uShutter;
-      vec2 away = (vUv - vec2(.5, .47)) * vec2(1., .9); vel += away * uSpeed * smoothstep(.12, .75, length(away * vec2(uAspect * .62, 1.))); // tunnel feel at the edges
-      float m = length(vel); vel *= min(1., .040 / max(m, 1e-5)); vel *= c0.a;
+      vec2 away = (vUv - vec2(.5, .47)) * vec2(1., .9); vel += away * uSpeed * smoothstep(.16, .75, length(away * vec2(uAspect * .62, 1.))) * (d < 1. ? 1. : .35); // tunnel feel at the edges
+      float m = length(vel); vel *= min(1., .030 / max(m, 1e-5)); vel *= c0.a;
       vec3 col = c0.rgb; float n = 1.; if (uN > 0 && length(vel) > .0006) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; for (int i = 0; i < uN; i++) { float t = (float(i) + .5 + j) / float(uN) - .5; vec4 s = tap(vUv + vel * t * 2.); col += s.rgb * s.a; n += s.a; } col /= n; }
       float a = mix(1., texture2D(tAo, vUv).r, uAo); float lum = dot(col, vec3(.2126, .7152, .0722)); col *= mix(vec3(1.), pow(vec3(a), vec3(1.0, .96, .90)), smoothstep(3., .6, lum));
       col += (texture2D(tG0, vUv).rgb * .5 + texture2D(tG1, vUv).rgb * .3 + texture2D(tG2, vUv).rgb * .2) * uGlow;
@@ -78,8 +79,8 @@ export function createPost(renderer, scene, camera) {
       const k = glow[i]; glow[i] = glowB[i]; glowB[i] = k; u[`tG${i}`].value = glow[i].texture;
     });
     u.uGlow.value = quality.bloom ? 0.32 : 0; u.uN.value = quality.blur;
-    // a 1/110 s exposure, whatever the refresh rate
-    u.uShutter.value = dt > 0 ? Math.min(0.0091 / dt, 1.4) : 0; u.uSpeed.value = 0.05 * smooth(16, 48, speed);
+    // a 1/180 s exposure, whatever the refresh rate
+    u.uShutter.value = dt > 0 ? Math.min(0.0056 / dt, 1.2) : 0; u.uSpeed.value = 0.026 * smooth(18, 48, speed);
     run(last, null); prev.copy(now);
   }
   void gl;

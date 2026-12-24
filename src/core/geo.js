@@ -59,7 +59,7 @@ export class Shape {
 }
 
 /** GLSL for the start of a fragment shader's colour: what is about to touch the lens dissolves instead of filling the screen. */
-export const NEAR_FADE = 'if (vViewPosition.z < 3.2 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(1., 3.2, vViewPosition.z)) discard;';
+export const NEAR_FADE = 'if (vViewPosition.z < 2.6 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(.9, 2.6, vViewPosition.z)) discard;';
 
 /** One material for everything built with Shape. Wear and grain come from the object's own position, so nothing is flat plastic. */
 export function shapeMaterial({ time, grain, side = THREE.FrontSide, map = null, alphaTest = 0, fade = false, ...rest }) {

@@ -74,9 +74,9 @@ static float density(const Cloud& c, V p, int detail) {
 int main(int argc, char** argv) {
   int W = atoi(argv[1]), H = atoi(argv[2]); const float TOP = 42; V sun = norm({0.72f, 0.80f, 0.22f});
   // the four quarters of the sky get about the same amount of cloud, and the sea horizon gets long rows
-  for (int ring = 0; ring < 7; ring++) { float d0[] = {1950, 3000, 4500, 6200, 8600, 12000, 17500}; int n[] = {7, 13, 19, 27, 36, 48, 62}; 
+  for (int ring = 0; ring < 7; ring++) { float d0[] = {1950, 3000, 4500, 6200, 8600, 12000, 17500}; int n[] = {3, 8, 15, 25, 36, 48, 62}; // few overhead, rows of them towards the horizon 
     for (int i = 0; i < n[ring]; i++) { float a = (i + rnd() * 0.75f) / n[ring] * 6.283f, d = d0[ring] * (0.88f + 0.35f * rnd()); if (rnd() < 0.10f) continue;
-      float size = mixf(230, 720, powf(rnd(), 1.6f)) * (1 + ring * 0.13f); makeCloud(sinf(a) * d, -cosf(a) * d, size, 0.75f + 0.75f * rnd()); } }
+      float size = mixf(190, 660, powf(rnd(), 1.7f)) * (0.62f + min(ring, 3) * 0.14f + ring * 0.12f); makeCloud(sinf(a) * d, -cosf(a) * d, size, 0.75f + 0.75f * rnd()); } }
   vector<uint8_t> out(W * H * 4); atomic<int> row{0};
   auto work = [&] { int y; while ((y = row++) < H) for (int x = 0; x < W; x++) {
     float el = (1 - (y + 0.5f) / H) * TOP * 0.0174533f, az = (x + 0.5f) / W * 6.2831853f; V dir = {sinf(az) * cosf(el), sinf(el), -cosf(az) * cosf(el)};
@@ -91,8 +91,8 @@ int main(int argc, char** argv) {
         float step = max(7.f, px * 1.2f), dens = sstep(0, 26, d) * 0.040f; float a = 1 - expf(-dens * step);
         float od = 0, ls = 13; V q = p; for (int i = 0; i < 7; i++) { q = q + sun * ls; float e = density(c, q, i < 2 ? min(detail, 1) : 0); if (e > 0) od += sstep(0, 26, e) * ls; ls *= 1.62f; }
         // several scattering orders, each deeper and weaker: bright edges, soft grey bodies
-        float light = 0.60f * expf(-od * 0.024f) + 0.34f * expf(-od * 0.0075f) + 0.14f * expf(-od * 0.0020f);
-        float hgt = clamp01((p.y - BASE) / (c.H * 0.75f)), crease = clamp01(0.55f + d / 70), amb = mixf(0.36f, 0.95f, sqrtf(hgt)) * mixf(1.06f, 0.82f, crease);
+        float light = 0.60f * expf(-od * 0.022f) + 0.36f * expf(-od * 0.0065f) + 0.19f * expf(-od * 0.0016f);
+        float hgt = clamp01((p.y - BASE) / (c.H * 0.75f)), crease = clamp01(0.55f + d / 70), amb = mixf(0.50f, 1.0f, sqrtf(hgt)) * mixf(1.06f, 0.82f, crease);
         float R = light * 1.02f + amb * 0.335f, G = light * 0.99f + amb * 0.40f, Bl = light * 0.945f + amb * 0.505f;
         float haze = 1 - expf(-t / 24000.f); R = mixf(R, 0.66f, haze); G = mixf(G, 0.80f, haze); Bl = mixf(Bl, 0.93f, haze);
         r += T * a * R; g += T * a * G; b += T * a * Bl; T *= 1 - a; t += step; } }

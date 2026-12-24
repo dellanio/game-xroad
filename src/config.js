@@ -23,7 +23,7 @@ export const FOG = { color: 0xb9d7ea, density: 0.00115 };
 export const MPH = 2.23694;
 export const STEP = 1 / 60;
 
-export const POOL = { bodies: 120, particles: 600, vehicles: 64, people: 150, litter: 160 };
+export const POOL = { bodies: 120, particles: 600, vehicles: 84, people: 150, litter: 160 };
 
 /** Loops of 1,440 m: z folded into [0, L). */
 export const fold = (z) => { const m = z % L; return m < 0 ? m + L : m; };

@@ -44,7 +44,7 @@ async function boot() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, 9000), time = { value: 12 }, view = new View();
 
   const surfaces = bakeSurfaces(renderer); await step(0.2, 'Raising the clouds');
-  const sky = await createSky({ renderer, scene, time, base: import.meta.env.BASE_URL }); scene.environmentIntensity = 0.75;
+  const sky = await createSky({ renderer, scene, time }); scene.environmentIntensity = 0.75;
   const sun = new SunLight(SUN.color, SUN.intensity); sun.position.copy(sunDir); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.far = 230; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun, new THREE.HemisphereLight(0xbfdcff, 0xe8cfa2, 0.35));
   await step(0.35, 'Painting the hotels');
   const ground = createGround({ scene, surfaces, time }), sea = createSea({ scene, surfaces, sky }), hotels = createHotels({ scene, surfaces, renderer }), eye = { value: new THREE.Vector3() }; createSkyline({ scene, eye });

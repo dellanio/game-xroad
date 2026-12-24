@@ -101,5 +101,7 @@ export function createHeroModel({ shape, envIntensity = 0.62 }) {
   // wheels
   const ws = new Shape(); addWheel(ws, { spokes: 5, rim: '#8d9296', dark: true }); const wm = shape(); wm.name = 'wheel'; wrap(wm);
   const wheels = new THREE.InstancedMesh(ws.build(), wm, 4); wheels.frustumCulled = false; wheels.castShadow = wheels.receiveShadow = true; wheels.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(wheels);
-  return { root, body, wheels, uBrake, uDirt, uWet, fog };
+  // what little light gets under the car: the cascades are too coarse for that
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 5.4).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { uK: { value: 1 } }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vP; uniform float uK; void main(){ vec2 q = max(abs(vP) - vec2(.62, 1.75), 0.); gl_FragColor = vec4(0., 0., 0., uK * .80 * smoothstep(.78, 0., length(q))); }' })); under.renderOrder = 22; under.name = 'under'; root.add(under);
+  return { root, body, wheels, uBrake, uDirt, uWet, fog, under };
 }

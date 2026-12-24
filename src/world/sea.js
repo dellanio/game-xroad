@@ -39,11 +39,11 @@ export function createSea({ scene, surfaces, sky }) {
         vec3 N = normalize(vec3(n2.x, 1.35, n2.y)); vec3 R = reflect(-V, N); R.y = abs(R.y) + .015; R = normalize(R);
         float fres = .02 + .98 * pow(1. - max(dot(N, V), 0.), 5.); fres = min(fres, .62);
         // colour of the water column: clear, mint, turquoise, then the blue of the open sea
-        vec3 body = mix(vec3(.30, .72, .64), vec3(.045, .56, .58), smoothstep(.1, 1.5, depth)); body = mix(body, vec3(.012, .40, .52), smoothstep(1.2, 5., depth)); body = mix(body, vec3(.008, .165, .36), smoothstep(110., 620., x)); body = mix(body, vec3(.012, .10, .25), smoothstep(700., 3000., x));
+        vec3 body = mix(vec3(.17, .70, .64), vec3(.035, .57, .60), smoothstep(.1, 1.3, depth)); body = mix(body, vec3(.012, .40, .52), smoothstep(1.2, 5., depth)); body = mix(body, vec3(.008, .165, .36), smoothstep(110., 620., x)); body = mix(body, vec3(.012, .10, .25), smoothstep(700., 3000., x));
         float lit = .80 + .45 * (n2.x * -.7 + n2.y * -.2) + .22 * sw * calm * farK; float patchy = texture2D(tW, vW.xz / vec2(180., 240.)).g; body *= lit * mix(.80, 1.18, patchy);
         vec3 col = mix(body, skyColor(R) * vec3(.92, .97, 1.), fres);
         vec3 Hh = normalize(uSun + V); float nh = max(dot(N, Hh), 0.); col += uSunCol * (pow(nh, 420.) * 1.6 + pow(nh, 60.) * .05) * calm;
-        float alpha = clamp(1. - exp(-depth * 1.9) + fres * .5, 0., 1.);
+        float alpha = clamp(1. - exp(-depth * 3.1) + fres * .5, 0., 1.);
         // foam: the front of the last wave, lace behind it, and breakers rolling in
         float run = -swash(vW.z, uTime) - 3.2; float front = vW.x - ${f(SHORE)} - run;
         vec2 fu = vW.xz / 5.; float lace = texture2D(tW, fu + vec2(uTime * .02, 0.)).r, lace2 = texture2D(tW, fu * 2.3 - vec2(uTime * .015, .3)).r, grain = texture2D(tW, fu * 1.7).b;

@@ -44,7 +44,7 @@ export function createGround({ scene, surfaces, time }) {
   const S = surfaces;
   const road = groundMaterial({ uTime: time, tA: { value: S.asphalt.color }, tAN: { value: S.asphalt.normal } }, /* glsl */`
     vec2 p = vW.xz / 6.; float ax = abs(vW.x), m = smoothstep(.35, .65, vn(vW.xz / 7.5, 192.));
-    vec4 a = dual(tA, p, m); gCol = toLin(a.rgb) * vec3(.86, .87, .90); gRough = a.a; gN = bump(tAN, p, .55) + bump(tAN, p.yx * .37 + .31, .3);
+    vec4 a = dual(tA, p, m); gCol = toLin(a.rgb) * vec3(1.12, 1.10, 1.07); gRough = a.a; gN = bump(tAN, p, .55) + bump(tAN, p.yx * .37 + .31, .3);
     float big = fbm(vW.xz / vec2(5., 22.5), 64.); gCol *= .72 + .56 * big;
     // polished wheel tracks, oil between them
     float lane = min(abs(ax - 1.85), abs(ax - 5.35)); float track = exp(-pow((lane - .78) / .24, 2.)), oil = exp(-pow(lane / .33, 2.));

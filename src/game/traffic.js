@@ -5,9 +5,9 @@ import { heightAt, rampDistance } from '../world/terrain.js';
 import { ROADWORK } from '../world/town.js';
 import { G, RAPIER, groups } from './physics.js';
 
-export const COUNTS = { taxi: 7, sedan: 13, suv: 9, van: 7, pickup: 7, convertible: 10, golf: 4, bus: 2, flatbed: 5 }; // 64
-const PARKED = { taxi: 1, sedan: 5, suv: 4, van: 2, pickup: 2, convertible: 4 };
-const RANGE = 300, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+export const COUNTS = { taxi: 12, sedan: 18, suv: 11, van: 9, pickup: 9, convertible: 14, golf: 4, bus: 2, flatbed: 5 }; // 84
+const PARKED = { taxi: 2, sedan: 8, suv: 5, van: 3, pickup: 4, convertible: 6 };
+const RANGE = 290, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Cars follow their lane, keep their distance, change lane before roadwork, stop for people on the crosswalk. They are moved by
