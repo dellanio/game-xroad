@@ -4,19 +4,19 @@ Reference: reference-avenue.jpg
 
 | Criterion | Score | Capture | Evidence |
 | --- | --- | --- | --- |
-| composition | 2 | captures/avenue.jpg | Car, street and vanishing point match the reference layout, but the foreground is empty: the kerb lanes are mostly bare and only one cropped blue car closes the right side. |
-| silhouette | 2 | captures/avenue.jpg | Cars, palms, umbrellas and people read in black, but the palms are compact mops on thick ringed trunks instead of tall slim trunks with long drooping fronds, and most traffic shares one rounded SUV outline. |
-| materials | 1 | captures/avenue.jpg | Car paint, SUV body, bin, umbrellas, skin and plaster share nearly the same clean satin-plastic response, where the reference has mirror-like lacquer, a dusty pickup, reflective glass, chrome pipes and stained plaster. |
-| lighting | 2 | captures/avenue.jpg | One clear sun with touching shadows, but the shade is a heavy navy that swallows the asphalt and the car's lower half, where the reference keeps neutral grey, readable shade. |
-| people | 2 | captures/avenue.jpg | Walkers, a standing couple and seated guests differ in body and phase with feet planted, but they are smooth doll-like figures and the three nearest figures in splash.jpg share one stiff pose. |
-| ground | 2 | captures/beach.jpg | Sand scale and colour are right, but it is smeared into streaks and the wheel tracks are two flat brown ribbons with straight edges and no depth, rims or tread. |
-| depth | 2 | captures/avenue.jpg | The street fades softly into haze and overlaps correctly, but it empties out toward the vanishing point with small, sparse vehicles and no distant skyline. |
-| colour | 2 | captures/splash.jpg | The overall palette is right with neutral whites, but the sea is a washed pale grey-blue instead of saturated turquoise, and the greens and pastels of the avenue are flat and even. |
-| motion | 2 | captures/motion.jpg | Umbrellas and loungers tumble on separate paths, the car leans and dust trails behind it, but the props fly as rigid, undamaged boards and the dust is a uniform thin haze, not bursts from the wheels. |
-| readability | 2 | captures/jump.jpg | The red car, open route and speed readout are found at once, but nothing leads the eye to a goal, and in drift.jpg full-frame smear plus smoke hides where the road goes. |
+| composition | 2 | captures/avenue.jpg | Near, middle and far planes are clear and the layout follows the reference, but the street is emptier: no row of close vehicles on both sides and no foreground palm trunk, and the lower right half of the frame is bare asphalt. |
+| silhouette | 2 | captures/avenue.jpg | Wagon, SUV, convertible, palms and Art Deco towers each read as shapes, but the player's car has a narrow trapezoid cabin, pinched haunches and square black blocks for tyres where the reference has a wide rounded body on visible round tyres. |
+| materials | 2 | captures/avenue.jpg | Chrome, stucco, stone and paint can be told apart and the facades carry faint streaks, but the car paint is nearly matte, the traffic at left and right is spotless plastic, and nothing has the dust and scuffs of the grey pickup and white van in the reference. |
+| lighting | 2 | captures/avenue.jpg | One sun direction and palm shadows on the road agree, but the car gets no hard highlights, its underside, tyres and louvres fall to pure black without sky fill, and the facades are flatter than the sunlit white hotel in the reference. |
+| people | 2 | captures/park.jpg | Bodies, clothes and poses differ and a runner flees with arms raised at x 775–850, but skin and hair look like plastic, and the crowd is far thinner than in the references, with nobody recognisable in captures/beach.jpg. |
+| ground | 2 | captures/beach.jpg | Sand relief and tyre ruts are at a believable scale, but the ruts are two uniform ribbons with a pale outlined edge, and elsewhere the avenue asphalt is coarse uniform grain without the reference's cracks and tar lines, while the shore in captures/splash.jpg has no wet-sand sheen. |
+| depth | 2 | captures/avenue.jpg | The far end of the avenue loses contrast and the palms overlap well, but there is no distant skyline as in the reference, and in captures/beach.jpg the dust veil on the right flattens loungers, umbrellas and cabins into one beige layer and almost hides the sea. |
+| colour | 2 | captures/jump.jpg | The palette of turquoise sea, red car, blue-and-white umbrellas and pale sand matches, but the sky is a more uniform saturated blue, the cloud whites are flat light grey, and the sand lacks the warm-light and cool-shadow contrast of the reference. |
+| motion | 2 | captures/motion.jpg | Umbrellas and loungers tumble on independent paths, dust trails and the car yaws slightly, but the umbrellas are rigid discs whose fabric never bends, and the car body shows almost no pitch or bounce over the six frames while ploughing through furniture; there is no motion reference to compare with. |
+| readability | 2 | captures/avenue.jpg | The car, the free lane and the oncoming traffic are clear within two seconds as in the reference, but nothing in the light or movement leads the eye to a goal, and in captures/motion.jpg flying umbrellas and dust cover much of the way ahead. |
 
-Average: 1.90. Zeros: none.
-Fix first: materials, composition, silhouette.
+Average: 2.00. Zeros: none.
+Fix first: composition, silhouette, materials.
 
 Verdict: FAIL
 Status: draft

@@ -1,0 +1,55 @@
+{
+  "reference": "reference-avenue.jpg",
+  "scores": {
+    "composition": {
+      "score": 2,
+      "capture": "captures/avenue.jpg",
+      "evidence": "Near, middle and far planes are clear and the avenue framing is close to the reference, but the car is almost always dead centre, the right lane and kerb are emptier than the reference (one convertible instead of a taxi, a van and a parked row), and jump.jpg leaves its lower left half as bare sand."
+    },
+    "silhouette": {
+      "score": 2,
+      "capture": "captures/avenue.jpg",
+      "evidence": "Car, palms, lamp posts, umbrellas and vehicle types read as black shapes, but the player's car has a narrower cabin, peaked rear wings and four exhausts instead of the reference's low, wide, rounded tail, and the mid-distance palms are thick drooping mops instead of fine separate fronds."
+    },
+    "materials": {
+      "score": 2,
+      "capture": "captures/avenue.jpg",
+      "evidence": "Chrome, mesh, glass, awning cloth and stone respond differently, but the car's rear deck is satin without the reference's sharp clear-coat reflections, traffic paint is uniform and clean, and upper windows are flat black."
+    },
+    "lighting": {
+      "score": 2,
+      "capture": "captures/jump.jpg",
+      "evidence": "There is one sun, umbrella and palm shadows agree and touch, and the shade is sky-filled, but the car has only a soft dark blob under it in avenue.jpg and beach.jpg and no readable shadow in jump.jpg or splash.jpg, where the reference casts a hard, shaped car shadow."
+    },
+    "people": {
+      "score": 2,
+      "capture": "captures/park.jpg",
+      "evidence": "Bodies, clothes and poses differ (a runner with raised arms, a man standing, walkers on the path, a pair talking in avenue.jpg), but they are smooth mannequins with simple limbs, and beach.jpg shows one clear sunbather where the reference has a group at the hut, people on loungers and a man tumbling by the car."
+    },
+    "ground": {
+      "score": 2,
+      "capture": "captures/beach.jpg",
+      "evidence": "The sand has the right scale and good tyre ruts, but the ruts have smooth cream-coloured cut-out edges and the open sand is flatter than the reference, while the asphalt in avenue.jpg is streaky brown noise with one straight seam instead of grey patches, cracks and wear."
+    },
+    "depth": {
+      "score": 2,
+      "capture": "captures/avenue.jpg",
+      "evidence": "The far end of the avenue loses contrast into pale haze with good overlap, but the vista is mostly repeated identical palms and parked cars, and in beach.jpg the dust veils the middle ground on the right and the sea is almost invisible, where the reference layers umbrellas, tower, turquoise water and ships."
+    },
+    "colour": {
+      "score": 2,
+      "capture": "captures/splash.jpg",
+      "evidence": "The pastel, turquoise and sky-blue palette matches the reference, but sunlit asphalt is brown (about 102,95,88 against the reference's neutral 95,96,93), flags and pennants are raw unshaded colour, and beach and water frames are paler with less tonal range than the reference."
+    },
+    "motion": {
+      "score": 2,
+      "capture": "captures/motion.jpg",
+      "evidence": "Umbrellas and loungers tumble independently with dust, tyre tracks and a slight car yaw across the six frames, but the debris floats up like weightless rigid boards, the cloth never folds, the flags are flat rectangles, and one umbrella dissolves into pixel noise in frame 2."
+    },
+    "readability": {
+      "score": 2,
+      "capture": "captures/park.jpg",
+      "evidence": "The path, the car and the people in the way are understood at once and the interface stays in the corners, but in frame 1 of motion.jpg a large umbrella covers the way ahead, and nothing in light or motion guides the eye as the open bright lane does in the reference."
+    }
+  }
+}

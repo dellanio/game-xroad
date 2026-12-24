@@ -24,13 +24,13 @@ export function palmGeometry(seed, height, lean, fronds) {
   const r = rng(seed), T = buffers(), tSway = [], F = buffers(), fSway = [];
   const spine = (t) => new THREE.Vector3(lean * (t * t * 0.8 + 0.2 * t), t * height, lean * 0.25 * Math.sin(t * 2.4));
   const rows = 14, seg = 9;
-  for (let k = 0; k <= rows; k++) { const t = k / rows, c = spine(t), R = 0.165 + 0.13 * Math.exp(-t * 9) - 0.05 * t + 0.035 * Math.max(0, (t - 0.94) / 0.06);
+  for (let k = 0; k <= rows; k++) { const t = k / rows, c = spine(t), R = 0.125 + 0.12 * Math.exp(-t * 9) - 0.035 * t + 0.035 * Math.max(0, (t - 0.94) / 0.06);
     for (let j = 0; j <= seg; j++) { const a = (j / seg) * Math.PI * 2; T.p.push(c.x + Math.cos(a) * R, c.y - (k ? 0 : 0.3), c.z + Math.sin(a) * R); T.n.push(Math.cos(a), 0.05, Math.sin(a)); T.u.push(j / seg * 2, t * height * 0.55); const s = 0.8 + 0.2 * t; T.c.push(s, s, s); tSway.push(t * t); } }
   for (let k = 0; k < rows; k++) for (let j = 0; j < seg; j++) { const a = k * (seg + 1) + j; T.i.push(a, a + seg + 1, a + 1, a + 1, a + seg + 1, a + seg + 2); }
   const top = spine(1), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3(), N = new THREE.Vector3();
   for (let f = 0; f < fronds; f++) {
     // young leaves point up in the middle, old ones hang and turn yellow
-    const age = f / (fronds - 1), yaw = f * 2.39996 + r() * 0.4, len = (3.0 + 0.9 * Math.sin(age * 3.1)) * (0.9 + 0.25 * r()), pitch0 = 1.18 - age * 1.42 + (r() - 0.5) * 0.2, bend = 1.25 + 0.7 * age + r() * 0.35, wide = 0.80 + r() * 0.12, n = 7, base = F.p.length / 3, roll = (r() - 0.5) * 0.9;
+    const age = f / (fronds - 1), yaw = f * 2.39996 + r() * 0.4, len = (3.7 + 0.9 * Math.sin(age * 3.1)) * (0.9 + 0.25 * r()), pitch0 = 1.18 - age * 1.42 + (r() - 0.5) * 0.2, bend = 1.35 + 0.75 * age + r() * 0.4, wide = 0.66 + r() * 0.12, n = 8, base = F.p.length / 3, roll = (r() - 0.5) * 0.9;
     P.copy(top); P.y += 0.05; const col = new THREE.Color().setHSL(0.235 - age * 0.05 - r() * 0.02, 0.42 + 0.1 * r(), age > 0.9 ? 0.52 : 0.60 + 0.16 * r());
     for (let k = 0; k <= n; k++) { const t = k / n, pitch = pitch0 - bend * t * t * 0.9 - bend * 0.25 * t; D.set(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)); if (k) P.addScaledVector(D, len / n);
       S.crossVectors(D, up).normalize(); S.applyAxisAngle(D, roll * t); N.crossVectors(S, D).normalize(); const w = wide * (0.55 + 0.45 * Math.sin(Math.min(1, t * 1.6 + 0.2) * 1.57)), fold = 0.42 + 0.5 * age;
@@ -54,7 +54,7 @@ const swayInto = (s, time) => { s.uniforms.uTime = time; s.vertexShader = s.vert
 export function palmMaterials({ time, renderer }) {
   const an = renderer.capabilities.getMaxAnisotropy();
   const frond = canvasTexture(1024, 256, drawFrond, { anisotropy: an });
-  const bark = canvasTexture(128, 256, (g, w, h) => { const r = rng(3); g.fillStyle = '#a3917a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { g.fillStyle = `rgba(70,55,40,${0.35 + r() * 0.3})`; g.fillRect(0, y, w, 3 + r() * 3); g.fillStyle = `rgba(235,220,200,${0.12 + r() * 0.2})`; g.fillRect(0, y + 5, w, 4); } for (let i = 0; i < 700; i++) { g.fillStyle = r() < 0.5 ? 'rgba(60,45,32,.22)' : 'rgba(225,210,190,.2)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 4 + r() * 14); } }, { repeat: true });
+  const bark = canvasTexture(128, 256, (g, w, h) => { const r = rng(3); g.fillStyle = '#a79c8c'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { g.fillStyle = `rgba(82,68,52,${0.18 + r() * 0.22})`; g.fillRect(0, y, w, 2 + r() * 3); g.fillStyle = `rgba(235,220,200,${0.12 + r() * 0.2})`; g.fillRect(0, y + 5, w, 4); } for (let i = 0; i < 700; i++) { g.fillStyle = r() < 0.5 ? 'rgba(60,45,32,.22)' : 'rgba(225,210,190,.2)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 4 + r() * 14); } }, { repeat: true });
   const trunk = new THREE.MeshStandardMaterial({ map: bark, vertexColors: true, roughness: 0.92 }); trunk.onBeforeCompile = (s) => { swayInto(s, time); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `${NEAR_FADE}\n#include <map_fragment>`); };
   const crown = new THREE.MeshStandardMaterial({ map: frond, vertexColors: true, roughness: 0.52, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
   crown.onBeforeCompile = (s) => {

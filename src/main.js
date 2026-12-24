@@ -31,6 +31,8 @@ import { createSea } from './world/sea.js';
 import { createSky, sunDir } from './world/sky.js';
 import { createGreens, furnish } from './world/town.js';
 
+const _carP = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
+
 const query = new URLSearchParams(location.search), scripted = query.has('test');
 const cover = document.querySelector('#cover'), bar = document.querySelector('#bar i'), note = document.querySelector('#load');
 /** Shows progress and gives the page a moment to draw it. */
@@ -45,7 +47,7 @@ async function boot() {
 
   const surfaces = bakeSurfaces(renderer); await step(0.2, 'Raising the clouds');
   const sky = await createSky({ renderer, scene, time }); scene.environmentIntensity = 0.75;
-  const sun = new SunLight(SUN.color, SUN.intensity); sun.position.copy(sunDir); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.far = 230; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun, new THREE.HemisphereLight(0xbfdcff, 0xe8cfa2, 0.35));
+  const sun = new SunLight(SUN.color, SUN.intensity); sun.position.copy(sunDir); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.far = 230; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun, new THREE.HemisphereLight(0xf0ece4, 0xe8cfa2, 0.62));
   await step(0.35, 'Painting the hotels');
   const ground = createGround({ scene, surfaces, time }), sea = createSea({ scene, surfaces, sky }), hotels = createHotels({ scene, surfaces, renderer }), eye = { value: new THREE.Vector3() }; createSkyline({ scene, eye });
   await step(0.5, 'Planting palms, opening umbrellas');
@@ -75,7 +77,7 @@ async function boot() {
   function rewind(d) { hero.moveZ(d); pool.moveZ(d); traffic.moveZ(d); people.moveZ(d); particles.moveZ(d); tracks.moveZ(d); ambient.moveZ(d); chase.camera.position.z += d; post.shift(new THREE.Matrix4().makeTranslation(0, 0, -d)); field.dirty = true; greens.shift(); }
   function draw(dt, alpha) {
     hero.draw(alpha, dt); if (free) { camera.position.set(...free.slice(0, 3)); camera.up.set(0, 1, 0); camera.lookAt(...free.slice(3, 6)); camera.fov = free[6] ?? 58; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); } else if (chase.update(dt, hero)) post.cutScene(); const z = camera.position.z; eye.value.copy(camera.position);
-    ground.update(z); sea.update(z); sea.car(hero); greens.update(z); for (let i = 0; i < CHUNKS; i++) ground.chunks[i].position.z = hotels.chunks[i].position.z = z + loopDelta(i * CHUNK + CHUNK / 2, z) - CHUNK / 2;
+    ground.update(z); sea.update(z); sea.car(hero); particles.car.compose(_carP.copy(hero.now.p), hero.now.q, _one).invert(); greens.update(z); for (let i = 0; i < CHUNKS; i++) ground.chunks[i].position.z = hotels.chunks[i].position.z = z + loopDelta(i * CHUNK + CHUNK / 2, z) - CHUNK / 2;
     view.set(camera); pool.draw(alpha); field.update(view); traffic.draw(alpha, view); people.draw(view); ambient.update(time.value, dt, z, hero); particles.update(dt, camera.position); tracks.flush(now); hud.update(dt, hero.mph, hero.boost, driving); audio.update(dt, hero, ambient.state.heli.distanceTo(camera.position), Math.max(0, SHORE - camera.position.x));
     renderer.info.reset(); post.render(dt, Math.hypot(hero.velocity.x, hero.velocity.z)); tracks.after();
   }

@@ -21,7 +21,7 @@ const CIRRUS = /* glsl */`precision highp float; in vec2 vUv; out vec4 o; ${NOIS
 void main(){ vec2 u = vUv; float w = fbm(u * 3., 3.), w2 = fbm(u * 6. + 2., 6.);
   vec2 q = vec2(u.x + .10 * (w - .5) + .22 * sin(u.y * 6.2832) * .25, u.y + .16 * (w2 - .5));
   float fibre = fbm(vec2(q.x * 46., q.y * 5.), 1.) ; float a = vn(vec2(q.x * 60., q.y * 5.), 60.) * .5 + vn(vec2(q.x * 130., q.y * 9.), 130.) * .3 + vn(vec2(q.x * 260., q.y * 16.), 260.) * .2;
-  float bank = smoothstep(.50, .74, fbm(vec2(u.x * 5., u.y * 3.) + w * .8, 1000.) ) ; float veil = smoothstep(.46, .8, w) * .25; bank *= smoothstep(0., .1, u.x) * smoothstep(1., .9, u.x) * smoothstep(0., .1, u.y) * smoothstep(1., .9, u.y);
+  float bank = smoothstep(.43, .66, fbm(vec2(u.x * 5., u.y * 3.) + w * .8, 1000.) ) ; float veil = smoothstep(.46, .8, w) * .25; bank *= smoothstep(0., .1, u.x) * smoothstep(1., .9, u.x) * smoothstep(0., .1, u.y) * smoothstep(1., .9, u.y);
   o = vec4(clamp(bank * smoothstep(.28, .78, a) * 1.15 + veil * a * bank, 0., 1.), fibre, 0., 1.); }`;
 
 export async function createSky({ renderer, scene, time }) {
@@ -36,7 +36,7 @@ export async function createSky({ renderer, scene, time }) {
   const domeMaterial = (floor) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, uniforms: { ...uniforms, uFloor: { value: floor } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform float uFloor; ${SKY} void main(){ vec3 d = normalize(vD); vec3 c = skyColor(d); float s = dot(d, uSun); c += vec3(1., .93, .8) * smoothstep(.99985, .9999, s) * 14. * (1. - cloudsAt(d).a);
-      if (uFloor > .5 && d.y < 0.) c = mix(vec3(.60, .72, .78), vec3(.46, .41, .33), smoothstep(0., -.25, d.y)); if (uFloor > .5) c = mix(c, vec3(dot(c, vec3(.2126, .7152, .0722))) * vec3(1.03, 1., .96), .34); gl_FragColor = vec4(c, 1.); }` });
+      if (uFloor > .5 && d.y < 0.) c = mix(vec3(.60, .72, .78), vec3(.46, .41, .33), smoothstep(0., -.25, d.y)); if (uFloor > .5) c = mix(c, vec3(dot(c, vec3(.2126, .7152, .0722))) * vec3(1.03, 1., .96), .52); gl_FragColor = vec4(c, 1.); }` });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), domeMaterial(0)); dome.frustumCulled = false; dome.renderOrder = 10; // after the opaque things: covered pixels cost nothing
   scene.add(dome);
 

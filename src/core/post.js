@@ -44,7 +44,7 @@ export function createPost(renderer, scene, camera) {
     vec4 tap(vec2 u){ vec4 s = texture2D(tScene, u); return any(isnan(s)) ? vec4(0.) : s; } // one bad pixel must not grow into a black block
     void main(){ float d = texture2D(tDepth, vUv).x; vec4 c0 = tap(vUv); vec4 w = uInv * vec4(vUv * 2. - 1., d * 2. - 1., 1.); vec4 q = uPrev * vec4(w.xyz / w.w, 1.); vec2 vel = (vUv - (q.xy / q.w * .5 + .5)) * uShutter;
       vec2 away = (vUv - vec2(.5, .47)) * vec2(1., .9); vel += away * uSpeed * smoothstep(.16, .75, length(away * vec2(uAspect * .62, 1.))) * (d < 1. ? 1. : .35); // tunnel feel at the edges
-      float m = length(vel); vel *= min(1., .030 / max(m, 1e-5)); 
+      float m = length(vel); vel *= .017 / (.017 + m); // long smears are held back so a slide still reads 
       vec3 col = c0.rgb; float n = 0.; vec3 sum = vec3(0.); if (uN > 0 && length(vel) > .0006) { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; j *= .8; for (int i = 0; i < uN; i++) { float t = (float(i) + .5 + j) / float(uN) - .5; vec4 s = tap(vUv + vel * t * 2.); sum += s.rgb * s.a; n += s.a; } if (n > .5) col = mix(c0.rgb, sum / n, clamp(c0.a, 0., 1.)); } // the edge of the car keeps its antialiasing
       float a = mix(1., texture2D(tAo, vUv).r, uAo); float lum = dot(col, vec3(.2126, .7152, .0722)); col *= mix(vec3(1.), pow(vec3(a), vec3(1.0, .96, .90)), smoothstep(3., .6, lum));
       col += (texture2D(tG0, vUv).rgb * .5 + texture2D(tG1, vUv).rgb * .3 + texture2D(tG2, vUv).rgb * .2) * uGlow;

@@ -1,3 +1,4 @@
+import { STREET } from '../core/street.js';
 import * as THREE from 'three';
 import { ARCADE, BACK, CHUNK, CHUNKS, FRONT } from '../config.js';
 import { NOISE, canvasTexture } from '../core/bake.js';
@@ -146,22 +147,37 @@ function hotel(w, z0, z1, id, rand) {
 /** Street plan: lots of 14 to 24 m that fill each 60 m chunk, so a chunk can be moved on its own. */
 export function planLots() { const r = rng(1935), lots = []; const cuts = [[22, 17, 21], [18, 24, 18], [30, 16, 14], [15, 21, 24], [20, 20, 20], [26, 34]]; let id = 0; for (let c = 0; c < CHUNKS; c++) { let z = c * CHUNK; for (const len of cuts[Math.floor(r() * cuts.length)]) { lots.push({ chunk: c, z0: z, z1: z + len, id: id++ }); z += len; } } return lots; }
 
+/** The room behind a shop window, worked out from the eye's line: back wall with shelves, lamps, floor, and guests half way in. */
+const SHOP_ROOM = /* glsl */`
+  vec3 shopRoom(vec3 P, vec3 d, float id){
+    float D = 4.2; d.x = min(d.x, -.05); float tb = D / -d.x, tf = d.y < 0. ? (P.y - .15) / -d.y : 1e3, tc = d.y > 0. ? (3.5 - P.y) / d.y : 1e3; float t = min(tb, min(tf, tc)); vec3 h = P + d * t, tone = .5 + .5 * cos(6.2832 * (stH(id + 2.) + vec3(.02, .22, .45))); vec3 c;
+    if (t == tb) { c = mix(vec3(.34, .22, .13), tone * .36, .55); float sh = fract(h.y / .62), row = floor(h.y / .62); if (h.y > .9 && h.y < 2.8) { c = mix(c, vec3(.10, .06, .04), smoothstep(.10, .06, sh)); vec2 g = vec2(floor(h.z / .17), row); float k = stH(g.x + g.y * 41. + id * 7.); float bottle = step(.12, sh) * step(sh, .30 + .52 * k) * step(abs(fract(h.z / .17) - .5), .34); c = mix(c, mix(vec3(.30, .22, .12), .5 + .5 * cos(6.2832 * (k * 3.7 + vec3(0., .18, .40))), .30) * (.18 + .42 * stH(k * 19.)), bottle * .8); } c *= .55 + .6 * exp(-pow((h.y - 2.3) * .8, 2.)); }
+    else if (t == tf) { vec2 q = floor(h.xz / .5); c = mix(vec3(.10, .09, .08), vec3(.30, .27, .23), mod(q.x + q.y, 2.)); c *= .6; }
+    else c = vec3(.22, .19, .16);
+    c *= mix(1.15, .55, clamp(t / 9., 0., 1.));
+    float tl = 1.5 / -d.x; vec3 l = P + d * tl; if (tl < t) { vec2 q = vec2((fract(l.z / 1.3) - .5) * 1.3, l.y - 2.55); c = mix(c, vec3(2.2, 1.55, .85), smoothstep(.13, .10, length(q))); c += vec3(.55, .33, .14) * exp(-dot(q, q) * 9.); }
+    float tm = 2.3 / -d.x; vec3 m = P + d * tm; if (tm < t) { float s = floor(m.z / .95), k = stH(s + id * 3.); vec2 q = vec2((fract(m.z / .95) - .5) * .95, m.y); if (k > .42) { float head = length((q - vec2(0., 1.22 + .4 * step(.75, k))) * vec2(1., .85)) - .115, body = length(max(abs(q - vec2(0., .68 + .4 * step(.75, k))) - vec2(.13, .24), 0.)) - .10; c = mix(c, (.5 + .5 * cos(6.2832 * (k * 5. + vec3(0., .35, .6)))) * .34 + .02, smoothstep(.01, -.01, body)); c = mix(c, vec3(.27, .16, .10) * (.6 + k * .6), smoothstep(.01, -.01, head)); } c = mix(c, vec3(.13, .08, .05), step(abs(m.y - .82), .03) * step(.3, k)); }
+    return c * .85; }`;
+
 export function createHotels({ scene, surfaces, renderer }) {
   const atlas = canvasTexture(A, A, drawAtlas, { anisotropy: renderer.capabilities.getMaxAnisotropy() });
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 1 });
   material.onBeforeCompile = (s) => {
     s.uniforms.tAtlas = { value: atlas }; s.uniforms.tWall = { value: surfaces.stucco.color }; s.uniforms.tWallN = { value: surfaces.stucco.normal };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; varying float vKind; varying vec2 vU; varying vec3 vW, vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind; vU = uv; vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vKind; varying vec2 vU; varying vec3 vW, vWN; uniform sampler2D tAtlas, tWall, tWallN; ${NOISE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vKind; varying vec2 vU; varying vec3 vW, vWN; uniform sampler2D tAtlas, tWall, tWallN; ${NOISE} ${STREET}
+${SHOP_ROOM}`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
-        float rgh = .9, lightUp = 0.; vec3 wn = abs(vWN); vec2 wuv = wn.x > .6 ? vW.zy : wn.y > .6 ? vW.xz : vW.xy; vec3 nTan = vec3(0.);
+        float rgh = .9, lightUp = 0.; vec3 inside = vec3(0.); bool pane = false; vec3 wn = abs(vWN); vec2 wuv = wn.x > .6 ? vW.zy : wn.y > .6 ? vW.xz : vW.xy; vec3 nTan = vec3(0.);
         if (vKind < .5) { vec4 t = texture2D(tWall, wuv / 3.); diffuseColor.rgb *= t.rgb * t.rgb; float big = fbm(wuv / vec2(5., 7.), 999.); diffuseColor.rgb *= .84 + .30 * big; diffuseColor.rgb *= mix(vec3(.78, .74, .68), vec3(1.), smoothstep(.0, 1.6, vW.y + big - .4)); nTan = texture2D(tWallN, wuv / 3.).xyz * 2. - 1.; }
-        else if (vKind < 2.5) { vec4 t = texture2D(tAtlas, vU); diffuseColor.rgb *= t.rgb; float lum = dot(t.rgb, vec3(.33)); rgh = vKind < 1.5 ? mix(.06, .6, smoothstep(.10, .45, lum)) : mix(.12, .7, smoothstep(.06, .3, lum)); }
+        else if (vKind < 2.5) { vec4 t = texture2D(tAtlas, vU); diffuseColor.rgb *= t.rgb; float lum = dot(t.rgb, vec3(.33)); rgh = vKind < 1.5 ? mix(.06, .6, smoothstep(.10, .45, lum)) : mix(.12, .7, smoothstep(.06, .3, lum)); pane = vKind < 1.5 && lum < .2;
+          vec2 at = vec2(vU.x, 1. - vU.y) * 2048.; if (vKind > 1.5 && at.y > 320. && at.y < 704.) { vec2 l = vec2(mod(at.x, 512.), at.y - 320.); float a = step(18., l.x) * step(l.x, 194.) + step(318., l.x) * step(l.x, 494.), wd = max(fwidth(l.x), fwidth(l.y)); a *= smoothstep(48., 52., l.y) * smoothstep(306., 302., l.y); float frame = smoothstep(4., 7., min(min(abs(l.x - 18.), abs(l.x - 194.)), min(abs(l.x - 318.), abs(l.x - 494.)))); a *= frame; float dr = step(222., l.x) * step(l.x, 290.) * step(58., l.y) * step(l.y, 248.); if (max(a, dr) > .5) { pane = true; rgh = .05; diffuseColor.rgb = vec3(.012); vec3 d = normalize(vW - cameraPosition); inside = shopRoom(vW, d, floor(at.x / 512.) + floor(vW.z / 7.)); vec2 nu = vec2((l.x < 256. ? l.x - 22. : l.x - 322.) / 168., (l.y - 66.) / 44.); if (dr < .5 && nu.y > 0. && nu.y < 1. && nu.x > 0. && nu.x < 1.) { float pick = floor(vW.z / 7.) + floor(at.x / 512.) * 3. + (l.x < 256. ? 0. : 5.); vec4 nn = texture2D(tAtlas, vec2((mod(pick, 2.) + nu.x) * .5, 1. - (704. + (floor(mod(pick * .5, 8.)) + nu.y) * 128.) / 2048.)); inside += nn.rgb * nn.a * 1.1; } } } }
         else if (vKind < 3.5) { float a = fwidth(vU.x * 1.9) + 1e-3, k = abs(fract(vU.x * 1.9) - .5) * 2.; diffuseColor.rgb = mix(vec3(.86, .84, .78), diffuseColor.rgb, smoothstep(.5 - a * 2., .5 + a * 2., k)) * (.92 + .1 * vn(vW.zy * 9., 999.)); rgh = .85; }
         else { vec4 t = texture2D(tAtlas, vU); if (t.a < .5) discard; diffuseColor.rgb = t.rgb; lightUp = .35; rgh = .4; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
       .replace('#include <normal_fragment_maps>', 'if (vKind < .5) { vec3 g = wn.x > .6 ? vec3(0., nTan.y, nTan.x) : wn.y > .6 ? vec3(nTan.x, 0., nTan.y) : vec3(nTan.xy, 0.); normal = normalize(normal + mat3(viewMatrix) * g * .22); }')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * lightUp;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * lightUp + inside;')
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n if (pane) { vec3 V = normalize(vViewPosition), Rw = inverseTransformDirection(reflect(-V, normal), viewMatrix); vec4 st = street(cameraPosition - vViewPosition * mat3(viewMatrix) + vec3(.6, 0., 0.), Rw); radiance = mix(radiance, st.rgb * 1.1, st.a); }`);
   };
   const lots = planLots(), chunks = [], solids = [];
   for (let c = 0; c < CHUNKS; c++) { const w = new Wall(); for (const lot of lots.filter((l) => l.chunk === c)) solids.push({ ...lot, ...hotel(w, lot.z0 - c * CHUNK, lot.z1 - c * CHUNK, lot.id, rng(lot.id * 77 + 5)), chunk: c }); const m = new THREE.Mesh(w.build(), material); m.castShadow = m.receiveShadow = true; scene.add(m); chunks.push(m); }

@@ -5,9 +5,9 @@ import { heightAt, rampDistance } from '../world/terrain.js';
 import { ROADWORK } from '../world/town.js';
 import { G, RAPIER, groups } from './physics.js';
 
-export const COUNTS = { taxi: 13, sedan: 20, suv: 13, van: 10, pickup: 11, convertible: 16, golf: 4, bus: 2, flatbed: 5 }; // 94
-const PARKED = { taxi: 2, sedan: 10, suv: 7, van: 4, pickup: 6, convertible: 8 };
-const RANGE = 250, _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+export const COUNTS = { taxi: 16, sedan: 30, suv: 17, van: 13, pickup: 17, convertible: 23, golf: 4, bus: 2, flatbed: 5 }; // 94
+const PARKED = { taxi: 5, sedan: 20, suv: 11, van: 7, pickup: 12, convertible: 15 };
+const RANGE = 250, ROW = [75, 225],  _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Cars follow their lane, keep their distance, change lane before roadwork, stop for people on the crosswalk. They are moved by
@@ -28,13 +28,13 @@ export class TrafficAI {
     this.moving = this.cars.filter((c) => !c.parked);
   }
 
-  reset(z) { this.moving.forEach((c, i) => this.enter(c, z + ((i + this.r() * 0.7) / this.moving.length - 0.5) * 2 * RANGE, z)); this.cars.filter((c) => c.parked).forEach((c) => this.enter(c, z + (this.r() - 0.5) * 2 * RANGE, z)); }
+  reset(z) { this.moving.forEach((c, i) => this.enter(c, z + ((i + this.r() * 0.7) / this.moving.length - 0.5) * 2 * RANGE, z)); this.cars.filter((c) => c.parked).forEach((c) => this.enter(c, z + (this.r() - 0.5) * 2 * ROW[1], z)); }
 
   /** Puts a car into the street near z, in a gap. */
   enter(c, z, eye) {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < (c.parked ? 40 : 14); i++) {
       const s = this.r() < 0.5 ? 1 : -1, lane = c.name === 'bus' || c.name === 'golf' ? 1 : this.r() < 0.5 ? 0 : 1; let zz = z + (this.r() - 0.5) * i * 9; if (c.parked) { zz = Math.round(zz / 7) * 7 + 3.5; if (rampDistance(zz) < 9) continue; } else if (lane === 1 && this.closed(s, zz, 45)) continue;
-      const x = c.parked ? s * 8.28 : s * LANES[lane], long = c.f.half[2] + 5; if (this.cars.some((o) => o !== c && o.x * s > 0 && Math.abs(o.x - x) < 2 && Math.abs(o.z - zz) < long + o.f.half[2])) continue; if (Math.abs(zz - eye) < 25 && Math.abs(x - 1.85) < 2.5 && !c.parked) continue; if (c.parked && this.closed(s, zz, 30)) continue;
+      const x = c.parked ? s * 8.28 : s * LANES[lane], long = c.f.half[2] + (c.parked ? 0.9 : 5); if (this.cars.some((o) => o !== c && o.x * s > 0 && Math.abs(o.x - x) < 2 && Math.abs(o.z - zz) < long + o.f.half[2])) continue; if (Math.abs(zz - eye) < 25 && Math.abs(x - 1.85) < 2.5 && !c.parked) continue; if (c.parked && this.closed(s, zz, 30)) continue;
       Object.assign(c, { side: s, lane, x, z: zz, state: 'drive', v0: c.parked ? 0 : c.name === 'golf' ? 6.5 : (lane ? 10.5 : 13) + this.r() * 3, yaw: s > 0 ? 0 : Math.PI, wait: 0, hurt: 0, smoke: 0, free: 0, sway: 0 }); c.v = c.v0; c.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); this.move(c); c.p0.copy(c.p1); c.q0.copy(c.q1); c.body.setTranslation(c.p1, true); c.body.setRotation(c.q1, true); return true;
     }
     c.z = eye + (z > eye ? 1 : -1) * (RANGE - 2); c.x = -60; c.state = 'out'; c.body.setTranslation({ x: 0, y: -80, z: c.z }, true); c.p1.set(0, -80, c.z); c.p0.copy(c.p1); return false;
@@ -46,7 +46,8 @@ export class TrafficAI {
   step(dt, hero, crossing) {
     this.tick++; const hp = hero.now.p, hv = hero.velocity; let heroAhead;
     for (const c of this.cars) {
-      const away = c.z - hp.z; if (Math.abs(away) > RANGE + 6 || c.state === 'out') { if (c.state === 'out' && this.tick % 40) continue; this.enter(c, hp.z - Math.sign(away || 1) * (RANGE - this.r() * 14), hp.z); continue; }
+      const away = c.z - hp.z; if (c.parked && c.state === 'drive') { const ahead = Math.abs(hero.velocity.z) > 4 ? Math.sign(hero.velocity.z) : 0; if (ahead && away * ahead < -ROW[0]) { this.enter(c, hp.z + ahead * (ROW[1] - this.r() * 14), hp.z); continue; } }
+      if (Math.abs(away) > RANGE + 6 || c.state === 'out') { if (c.state === 'out' && this.tick % 40) continue; this.enter(c, hp.z - Math.sign(away || 1) * (RANGE - this.r() * 14), hp.z); continue; }
       if (c.state === 'loose') { this.fall(c, dt, hero); continue; }
       const dir = -c.side, dx = hp.x - c.x, dz = hp.z - c.z;
       // the hero car is close: hand over to the physics just before they touch

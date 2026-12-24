@@ -42,6 +42,8 @@ npm run build && npm run measure    # GPU time and frame p95 on YOUR graphics ca
 
 The browser scripts look for Chromium at `RWG_CHROME`.
 
+**The look has not passed the visual gate**: 2.00 against a minimum of 2.3, see [docs/game/08-production.md](docs/game/08-production.md).
+
 **Speed on a real graphics card has not been measured yet.** The game was built on a machine without one. The targets are in
 [docs/game/03-budget.md](docs/game/03-budget.md); the last command above tells whether they hold. When frames stay
 above 21 ms the game lowers its own quality in three steps: resolution first, then occlusion, then blur.
