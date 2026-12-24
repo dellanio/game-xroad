@@ -45,27 +45,29 @@
 | 2 | 1.90 | materials 1 |
 | 3 | 2.00 | nothing below 2 |
 | 4 | 2.00 | nothing below 2 |
+| 5, cars and people from Blender | 2.00 | nothing below 2 |
+| 6, defects of round 5 corrected | 2.00 | nothing below 2 |
 
-Each round had a new judge who saw only the pictures and the rubric. Two rounds in a row gave ten 2s: believable, but not next to the
-reference. Passing needs three criteria at 3. More rounds of the same kind are not likely to get there, because what is missing is
-what code-made shapes do worst: the hero car's surface, people, and water that breaks against the body. The ways forward are in the last section.
+Each round had a new judge who saw only the pictures and the rubric.
 
-Changed after round 4 and not scored again: the hero car's wheels moved 35 to 40 mm inwards, under the fenders.
+Corrected after round 5: front wheels that stuck out of the nose, runners inside each other, jumps without sand or shade, loose kite
+tails, an empty beach. Four rounds in a row gave ten 2s, so more rounds of small corrections will not pass it: passing needs three criteria at 3.
 
 **Defects still open**, seen by the judges:
-- the front wheel arch looks cut from behind in a slide; tyres are cut flat by the water;
-- dark specks on the wet rear deck, coloured specks on the edge of the cabin in the avenue;
-- motion blur leaves a dotted pattern on palm fronds; the nearest bush shows a seam;
-- flying umbrellas are rigid and pass through each other; kite tails hang loose; bathers have no ripple around their legs;
-- few people on the beach compared with the reference.
-
+- traffic paint is clean and one-toned, hotel windows are black, the asphalt has no cracks or tar lines;
+- the dune grass is made of flat cards, and nothing in the jump picture shows the crest the car left;
+- pale loungers disappear in the dust on the beach; the spray is made of round drops instead of sheets;
+- a dark patch in the foam under the diffuser; coloured specks on the edge of the cabin;
+- motion blur leaves a grid on palm trunks and fronds; flying umbrellas are rigid and pass through each other;
+- the kiosk in the park is empty and a boulder rests on a bench.
 ## Measurement at the worst moment
 Not done: there was no graphics card. Counts are in [06-vertical-slice.md](06-vertical-slice.md).
 If the card misses the target, the first things to cut are the parked rows (`PARKED` in `src/game/traffic.js`) and the second shadow cascade.
 
 ## Decision needed before release
 1. **Measure and play first.** If it is slow or not fun, the picture does not matter yet.
-2. **Then the look.** Either accept 2.00 as the style of the game, or bring in real assets for the three weakest things: a modelled hero
-   car, scanned or modelled people, and a filmed or simulated splash. The brief asked for procedural work, so this is not decided here.
+2. **Then the look.** The hero car, six traffic cars and the people come from Blender now. Hotels, palms, props, bus, golf cart and
+   flatbed are still built by code in the browser, and they are what separates the pictures from the photos most. Either accept that as the
+   style of the game, or give them the same treatment, hotels and palms first.
 
 Status: draft, until the measurement exists and the gate is decided
