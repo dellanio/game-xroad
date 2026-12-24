@@ -65,3 +65,9 @@ above 21 ms the game lowers its own quality in three steps: resolution first, th
 | Clouds, painted once offline | `tools/clouds/` |
 
 Design, art direction, budget and visual review: [docs/game/](docs/game/). Credits: [CREDITS.md](CREDITS.md).
+
+## Kit for the next game
+
+`tools/kit` holds what this game taught, ready to copy: `setup.sh` prepares a cloud machine (Blender as a Python module, the free Rocketbox people),
+`photo.mjs` downloads photographed surfaces, skies and models from Poly Haven, `person.py` turns a Rocketbox person and walk clips into a GLB,
+`pack.mjs` compresses a GLB with its textures. This game does not use them: its surfaces are drawn by code, which is the main reason it looks less real.
